@@ -1,0 +1,9 @@
+parameter,symbol_tex,value,unit_tex,source
+Normal strength,N,380,MPa,krishnasamy2019porosity
+Shear strength (gamma = 4),S,1520,MPa,krishnasamy2019porosity
+Mode I toughness,G_{\mathrm{Ic}},60,J/m$^2$,krishnasamy2019porosity
+Mode II toughness (gamma = 4),G_{\mathrm{IIc}},240,J/m$^2$,krishnasamy2019porosity
+B--K exponent,\eta,2.284,--,camanho2003numerical
+Penalty stiffness,K,1.2e7,N/mm$^3$,turon2007engineering
+Conductance bonded,h_0,1.0e7,W/(m$^2$K),assumed
+Conductance debonded,h_{\mathrm{gap}},1.0e4,W/(m$^2$K),assumed

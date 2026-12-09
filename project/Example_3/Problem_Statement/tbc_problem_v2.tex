@@ -1,0 +1,322 @@
+% =============================================================================
+% tbc_problem_v2.tex
+% Purpose : Example 3 problem statement (thermal-shock debonding of a
+%           turbine-blade thermal barrier coating), one topic per 16:9 page so
+%           each page can be screenshotted onto a slide.
+% Tool    : LaTeX + TikZ, Academic_Style_Kit Preamble (copied as Preamble.tex)
+% Inputs  : Preamble.tex, references.bib, layers_table_v2.tex,
+%           interface_table_v2.tex (made by make_tables_v2.py from the CSVs)
+% Build   : pdflatex tbc_problem_v2 ; bibtex tbc_problem_v2 ;
+%           pdflatex tbc_problem_v2 ; pdflatex tbc_problem_v2
+% Output  : tbc_problem_v2.pdf
+% Change vs v1: model sketch labels (thicknesses, no overlaps), wider coupling
+%               loop, larger loading plot, Turon citation for l_cz, weak-form BC note
+% =============================================================================
+\documentclass[12pt]{article}
+\input{Preamble}
+\usepackage[paperwidth=10in,paperheight=5.625in,margin=0.42in,top=0.36in,bottom=0.34in]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist[itemize]{label=$\bullet$,leftmargin=1.2em,itemsep=2pt,topsep=2pt} % math bullet: TinyTeX lacks the TS1 Times font
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+
+% one title line per page
+\newcommand{\pagehead}[1]{%
+  {\large\bfseries #1\par}\vspace{1pt}{\color{StyleDarkGray}\hrule height 0.6pt}\vspace{6pt}}
+\newcommand{\jump}[1]{[\![#1]\!]}
+\newcommand{\Gc}{\Gamma_{\mathrm{c}}}
+\newcommand{\TC}{\mathrm{TC}}
+\newcommand{\BC}{\mathrm{BC}}
+\newcommand{\sub}{\mathrm{sub}}
+\newcommand{\Tref}{T_{\mathrm{ref}}}
+\newcommand{\hG}{h_{\Gamma}}
+
+\begin{document}
+
+% ---------------------------------------------------------------- page 1
+\pagehead{Example 3: Thermal-shock debonding of a turbine-blade coating}
+
+\begin{itemize}
+  \item \textbf{Real test.} Burner-rig thermal shock of a coated turbine-blade
+        segment \citep{kahraman2012lifetime}.
+  \item \textbf{Coating.} Ceramic top coat (YSZ) on a metallic bond coat
+        (NiCrAlY) on a Ni superalloy.
+  \item \textbf{Observed.} The coating crack starts at the free edge and grows
+        inward: 1~mm after 1500 cycles, 3~mm after 2300 cycles.
+  \item \textbf{Question.} Where and when does the top coat start to debond
+        during one cooling stage?
+  \item \textbf{Tool.} Camanho bilinear mixed-mode law
+        \citep{camanho2003numerical} on the top coat / bond coat interface,
+        coupled heat and mechanics in MOOSE \citep{giudicelli2024moose}.
+\end{itemize}
+
+\newpage
+% ---------------------------------------------------------------- page 2
+\pagehead{Sketch: test and 2D model}
+
+\begin{center}
+\begin{minipage}{0.44\linewidth}\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+  % blade (stylized airfoil) and segment
+  \begin{scope}[shift={(-0.35,2.5)},scale=0.75]
+    \fill[StyleTintGray,draw=StyleDarkGray,line width=0.6pt]
+      (0,0) .. controls (0.4,0.75) and (1.9,0.85) .. (3.0,0.15)
+            .. controls (1.9,0.38) and (0.6,0.25) .. cycle;
+    \draw[StyleRed,line width=0.8pt] (1.25,0.53) circle (0.17);
+    \node[anchor=south,font=\scriptsize] at (1.4,0.85) {blade};
+  \end{scope}
+  \draw[StyleDarkGray,dashed,line width=0.5pt] (0.62,2.9) -- (1.55,2.05);
+  % disk specimen: a = radius on paper, b = ellipse height
+  \def\a{1.55}\def\b{0.42}
+  \begin{scope}[shift={(2.6,1.25)}]
+    % substrate band
+    \fill[StyleTintGray,draw=StyleDarkGray,line width=0.5pt]
+      (-\a,-0.30) -- (-\a,-1.15) arc[start angle=180,end angle=360,x radius=\a,y radius=\b]
+      -- (\a,-0.30) arc[start angle=0,end angle=-180,x radius=\a,y radius=\b] -- cycle;
+    % bond coat band
+    \fill[StyleTintPurple,draw=StyleDarkGray,line width=0.5pt]
+      (-\a,-0.16) -- (-\a,-0.30) arc[start angle=180,end angle=360,x radius=\a,y radius=\b]
+      -- (\a,-0.16) arc[start angle=0,end angle=-180,x radius=\a,y radius=\b] -- cycle;
+    % top coat band and top face
+    \fill[StyleTintOrange,draw=StyleDarkGray,line width=0.5pt]
+      (-\a,0) -- (-\a,-0.16) arc[start angle=180,end angle=360,x radius=\a,y radius=\b]
+      -- (\a,0) arc[start angle=0,end angle=-180,x radius=\a,y radius=\b] -- cycle;
+    \fill[StyleTintOrange,draw=StyleDarkGray,line width=0.5pt] (0,0) ellipse[x radius=\a,y radius=\b];
+    % flame and cooling air
+    \foreach \x in {-0.9,-0.3,0.3,0.9}
+      \draw[-{Stealth[length=4pt]},StyleOrange,line width=1.0pt] (\x,1.05) -- (\x,0.32);
+    \node[StyleOrange,anchor=south] at (0,1.05) {burner};
+    \foreach \x in {-0.9,-0.3,0.3,0.9}
+      \draw[-{Stealth[length=4pt]},StyleBlue,line width=1.0pt] (\x,-2.25) -- (\x,-1.62);
+    \node[StyleBlue,anchor=north] at (0,-2.25) {cooling air};
+    % labels
+    \node[anchor=west,font=\scriptsize] at (\a+0.05,-0.06) {top coat};
+    \node[anchor=west,font=\scriptsize] at (\a+0.05,-0.29) {bond coat};
+    \node[anchor=west,font=\scriptsize] at (\a+0.05,-0.85) {substrate};
+    \draw[StyleDarkGray,line width=0.5pt,{Stealth[length=3pt]}-{Stealth[length=3pt]}] (0,0) -- (\a,0)
+      node[midway,above=-1pt,font=\scriptsize] {$R$};
+  \end{scope}
+\end{tikzpicture}
+\captionof{figure}{Test specimen: a disk cut from a coated blade, flame on the
+coating, air on the back \citep{kahraman2012lifetime}. Schematic, not to scale.}
+\label{fig:test}
+\end{minipage}\hfill
+\begin{minipage}{0.53\linewidth}\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+  \def\L{6.4}
+  % layers (coatings drawn thick, not to scale)
+  \fill[StyleTintGray]   (0,0)    rectangle (\L,1.9);
+  \fill[StyleTintPurple] (0,1.9)  rectangle (\L,2.3);
+  \fill[StyleTintOrange] (0,2.3)  rectangle (\L,2.95);
+  \draw[StyleDarkGray,line width=0.6pt] (0,0) rectangle (\L,2.95);
+  \draw[StyleDarkGray,line width=0.4pt] (0,1.9) -- (\L,1.9);
+  % cohesive interface
+  \draw[StyleRed,line width=1.6pt] (0,2.3) -- (\L,2.3);
+  \node[StyleRed,anchor=south west,font=\small] at (2.1,2.28) {$\Gc$: Camanho law, $\hG(d)$};
+  \node[font=\scriptsize] at (1.05,2.62) {top coat, 350~$\mu$m};
+  \node[font=\scriptsize] at (1.05,2.10) {bond coat, 150~$\mu$m};
+  \node[font=\scriptsize] at (\L/2,0.95) {substrate (Ni superalloy), 5.3~mm};
+  % symmetry line (left)
+  \foreach \y in {0.1,0.4,...,2.8} \draw[StyleDarkGray,line width=0.4pt] (0,\y) -- (-0.15,\y-0.15);
+  \node[rotate=90,anchor=south,font=\scriptsize] at (-0.2,1.47) {symmetry};
+  % free edge (right)
+  \draw[-{Stealth[length=4pt]},StyleDarkGray,line width=0.6pt] (\L+0.55,1.45) -- (\L+0.05,1.45);
+  \node[anchor=west,font=\scriptsize,align=left] at (\L+0.55,1.45) {free\\edge};
+  % thermal loads
+  \foreach \x in {0.8,2.4,4.0,5.6}
+    \draw[-{Stealth[length=4pt]},StyleRed,line width=0.9pt] (\x,3.45) -- (\x,3.0);
+  \node[StyleRed,anchor=south] at (\L/2,3.45) {$T=T_{\mathrm{top}}(t)$};
+  \foreach \x in {0.8,2.4,4.0,5.6}
+    \draw[-{Stealth[length=4pt]},StyleBlue,line width=0.9pt] (\x,-0.5) -- (\x,-0.05);
+  \node[StyleBlue,anchor=north] at (\L/2,-0.5) {$T=T_{\mathrm{bot}}(t)$};
+  % pin and axes
+  \draw[StyleDarkGray,line width=0.5pt,fill=white] (0,0) -- (-0.14,-0.24) -- (0.14,-0.24) -- cycle;
+  \draw[-{Stealth[length=4pt]},line width=0.6pt] (-0.75,-0.55) -- (-0.15,-0.55) node[right,font=\scriptsize] {$x$};
+  \draw[-{Stealth[length=4pt]},line width=0.6pt] (-0.75,-0.55) -- (-0.75,0.05) node[above,font=\scriptsize] {$y$};
+  % dimension R
+  \draw[StyleDarkGray,line width=0.5pt,{Stealth[length=3pt]}-{Stealth[length=3pt]}] (0,-1.25) -- (\L,-1.25)
+    node[midway,fill=white,inner sep=1pt,font=\scriptsize] {$R=15$~mm};
+\end{tikzpicture}
+\captionof{figure}{2D model: half cross-section, plane strain. Cohesive
+interface $\Gc$ between top coat and bond coat. Not to scale.}
+\label{fig:model}
+\end{minipage}
+\end{center}
+
+\newpage
+% ---------------------------------------------------------------- page 3
+\pagehead{Layer properties}
+
+\begin{center}
+\captionof{table}{Layer data. Thickness $H$, $\alpha$, $k$, $\rho$, $c$:
+\citet{kahraman2012lifetime}; $E$, $\nu$: \citet{krishnasamy2019porosity}
+(porous top coat, effective $E$). Radius $R=15$~mm from both sources.}
+\label{tab:layers}
+\small
+\renewcommand{\arraystretch}{1.25}
+\input{layers_table_v2.tex}
+\end{center}
+
+\vspace{6pt}
+\begin{itemize}
+  \item Mismatch: the top coat contracts less than the metal
+        ($\alpha_{\TC} < \alpha_{\BC} \approx \alpha_{\sub}$).
+  \item Insulation: the top coat conducts about 20 times less heat than the
+        metal layers ($k_{\TC} = 1.0$ vs.\ $\approx 20$~W/mK).
+\end{itemize}
+
+\newpage
+% ---------------------------------------------------------------- page 4
+\pagehead{Interface properties (Camanho law on $\Gc$)}
+
+\begin{center}
+\captionof{table}{Cohesive and thermal data for the top coat / bond coat
+interface. $\gamma=S/N=G_{\mathrm{IIc}}/G_{\mathrm{Ic}}=4$ as in
+\citet{krishnasamy2019porosity}.}
+\label{tab:interface}
+\small
+\renewcommand{\arraystretch}{1.18}
+\input{interface_table_v2.tex}
+\end{center}
+
+\newpage
+% ---------------------------------------------------------------- page 5
+\pagehead{Governing equations}
+
+\textbf{Heat} in each layer $\Omega_i$, $i\in\{\TC,\BC,\sub\}$:
+\begin{equation}
+  \underbrace{\rho_i c_i\,\frac{\partial T}{\partial t}}_{\text{stored heat}}
+  = \underbrace{\nabla\cdot\left(k_i\nabla T\right)}_{\text{conduction}} .
+  \label{eq:heat}
+\end{equation}
+\textbf{Mechanics} (quasi-static, plane strain):
+\begin{equation}
+  \nabla\cdot\bm{\sigma}=\bm{0},\qquad
+  \bm{\sigma}=\mathbb{C}_i:\Big(\underbrace{\bm{\varepsilon}(\bm{u})}_{\text{total strain}}
+  -\underbrace{\alpha_i\,(T-\Tref)\,\bm{I}}_{\text{thermal strain}}\Big).
+  \label{eq:mech}
+\end{equation}
+\textbf{Interface} $\Gc$, jump $\bm{\delta}=\jump{\bm{u}}=\bm{u}_{\TC}-\bm{u}_{\BC}$:
+\begin{equation}
+  \bm{\sigma}\bm{n}=\underbrace{(1-d)\,K\,\bm{\delta}}_{\text{Camanho traction}},
+  \qquad
+  d=\frac{\delta_m^f\,(\delta_m^{\max}-\delta_m^0)}{\delta_m^{\max}\,(\delta_m^f-\delta_m^0)} .
+  \label{eq:czm}
+\end{equation}
+\begin{equation}
+  -k\,\nabla T\cdot\bm{n}
+  =\underbrace{\big[(1-d)\,h_0+d\,h_{\mathrm{gap}}\big]}_{\hG(d)}\;\jump{T} .
+  \label{eq:gapheat}
+\end{equation}
+{\small In \eqref{eq:czm}, $\delta_m$ is the mixed-mode jump, $\delta_m^0$ and
+$\delta_m^f$ its onset and failure values (Camanho eqs.~33, 40), and the normal
+stiffness $K$ stays on in closing \citep{camanho2002mixed}.}
+
+\newpage
+% ---------------------------------------------------------------- page 6
+\pagehead{How the physics connect}
+
+\begin{center}
+\begin{tikzpicture}[font=\small,
+    box/.style={draw=StyleDarkGray,line width=0.6pt,rounded corners=2pt,
+                align=center,minimum width=3.3cm,minimum height=0.95cm},
+    link/.style={-{Stealth[length=5pt]},StyleDarkGray,line width=0.9pt}]
+  \node[box,fill=StyleTintRed]    (H) at (0,1.75)  {Heat, \eqref{eq:heat}\\ $T$};
+  \node[box,fill=StyleTintBlue]   (M) at (7.2,1.75)  {Mechanics, \eqref{eq:mech}\\ $\bm{u}$};
+  \node[box,fill=StyleTintOrange] (C) at (7.2,-0.95) {Camanho law, \eqref{eq:czm}\\ $d$};
+  \node[box,fill=StyleTintPurple] (G) at (0,-0.95) {Interface heat, \eqref{eq:gapheat}\\ $\hG(d)$};
+  \draw[link] (H) -- node[above] {thermal strain} (M);
+  \draw[link] (M) -- node[right] {$\bm{\delta}=\jump{\bm{u}}$} (C);
+  \draw[link] (C) -- node[below] {damage $d$} (G);
+  \draw[link] (G) -- node[left,align=right] {flux $\hG\jump{T}$} (H);
+\end{tikzpicture}
+\captionof{figure}{Two-way coupling: cooling loads the interface; a debonded
+interface blocks heat, which changes the cooling.}
+\label{fig:coupling}
+\end{center}
+
+\textbf{Weak form} ($w=0$ where $T$ is prescribed; no applied traction): both interface terms come from the jump of the test function.
+\begin{equation}
+  \int_{\Omega}\rho c\,\dot T\,w
+  +\int_{\Omega}k\,\nabla T\cdot\nabla w
+  +\underbrace{\int_{\Gc}\hG(d)\,\jump{T}\jump{w}}_{\text{heat across }\Gc}=0,
+  \qquad
+  \int_{\Omega}\bm{\sigma}:\bm{\varepsilon}(\bm{v})
+  +\underbrace{\int_{\Gc}(1-d)K\bm{\delta}\cdot\jump{\bm{v}}}_{\text{Camanho term}}=0 .
+  \label{eq:weak}
+\end{equation}
+
+\newpage
+% ---------------------------------------------------------------- page 7
+\pagehead{Loading: one shock cycle from the test}
+
+\begin{minipage}[c]{0.52\linewidth}\centering
+\begin{tikzpicture}[x=0.040cm,y=0.0032cm,font=\scriptsize]
+  % axes: t in s (-30..140), T in C (0..1300)
+  \fill[StyleTintGray] (-30,0) rectangle (0,1300);
+  \node[align=center] at (-15,1040) {dwell};\node[align=center] at (-15,330) {stress-\\free};
+  \draw[-{Stealth[length=4pt]},line width=0.6pt] (-30,0) -- (150,0) node[right] {$t$ (s)};
+  \draw[-{Stealth[length=4pt]},line width=0.6pt] (-30,0) -- (-30,1400) node[above] {$T$ ($^\circ$C)};
+  \foreach \t in {0,40,80,120} \draw (\t,0) -- (\t,-25) node[below] {\t};
+  \foreach \T in {400,800,1200} \draw (-30,\T) -- (-35,\T) node[left] {\T};
+  \draw[StyleRed,line width=1.3pt]  (-30,1250) -- (0,1250) -- (122.5,25) -- (145,25);
+  \draw[StyleBlue,line width=1.3pt] (-30,800)  -- (0,800)  -- (77.5,25)  -- (145,25);
+  \node[StyleRed,anchor=south west]  at (8,1150) {$T_{\mathrm{top}}$};
+  \node[StyleBlue,anchor=north east] at (28,600) {$T_{\mathrm{bot}}$};
+  \node[anchor=west] at (40,1050) {$-10\ ^\circ$C/s};
+\end{tikzpicture}
+\captionof{figure}{Surface temperatures. Dwell 1250/800~$^\circ$C, then air
+cooling of both faces at the measured 10~$^\circ$C/s \citep{kahraman2012lifetime}.}
+\label{fig:loading}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.44\linewidth}
+\begin{itemize}
+  \item \textbf{Stress-free state}: the dwell field, $\Tref=T(x,y,0)$, since
+        creep relaxes stress at high temperature
+        \citep{krishnasamy2019porosity}.
+  \item \textbf{Thermal BCs}: $T_{\mathrm{top}}(t)$, $T_{\mathrm{bot}}(t)$
+        above; symmetry and free edge insulated.
+  \item \textbf{Mechanical BCs}: $u_x=0$ on the symmetry line, one point
+        pinned in $y$, all else traction-free.
+\end{itemize}
+\end{minipage}
+
+\newpage
+% ---------------------------------------------------------------- page 8
+\pagehead{What the simulation will show, and its limits}
+
+\begin{minipage}[t]{0.48\linewidth}
+\textbf{Outputs}
+\begin{itemize}
+  \item Damage $d$ along $\Gc$ in time: where debonding starts and how far it runs.
+  \item Temperature jump $\jump{T}$ across the debonded part.
+  \item Animation of the edge region: deformed shape, temperature, and $d$.
+\end{itemize}
+\textbf{Mesh} (cohesive zone length, \citealp{turon2007engineering}):
+\begin{equation*}
+  \ell_{cz}\approx\frac{E_{\TC}\,G_{\mathrm{Ic}}}{N^2}
+  =\frac{(80~\text{GPa})(60~\text{J/m}^2)}{(380~\text{MPa})^2}\approx 33~\mu\text{m},
+\end{equation*}
+so interface elements of 10~$\mu$m or less near the edge.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\textbf{Limits}
+\begin{itemize}
+  \item One cycle; the test needs about 1500 cycles (fatigue is outside
+        Camanho's law).
+  \item Elastic layers; no oxide growth, creep, or sintering.
+  \item 2D plane strain instead of the axisymmetric disk.
+  \item $h_0$ and $h_{\mathrm{gap}}$ are assumed values.
+\end{itemize}
+\end{minipage}
+
+\newpage
+% ---------------------------------------------------------------- page 9
+\pagehead{References}
+{\small
+\renewcommand{\section}[2]{}
+\bibliography{references}
+}
+
+\end{document}

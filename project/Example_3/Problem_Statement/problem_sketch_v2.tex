@@ -1,0 +1,109 @@
+% =============================================================================
+% problem_sketch_v2.tex
+% Purpose : Example 3 slide figure: typical turbine blade, point of interest,
+%           FE geometry and BCs, with the mandatory data. Half of one slide;
+%           the animation fills the other half.
+% Tool    : LaTeX + TikZ (standalone), Academic_Style_Kit fonts and palette
+% Size    : exactly 5.85 x 5.3 in (kit "half" slide area), text 16 pt
+% Inputs  : none (numbers from layers_v1.csv and interface_v1.csv, typed here
+%           because they are labels in a drawing, not a table)
+% Build   : pdflatex problem_sketch_v2.tex
+%           pdftoppm -r 300 -png -singlefile problem_sketch_v2.pdf problem_sketch_v2
+% Outputs : problem_sketch_v2.pdf, problem_sketch_v2.png (insert at 100%)
+% Change  : vs v1, "hot spot" label moved off the blade, with a leader line
+% =============================================================================
+\documentclass[border=2pt]{standalone}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage{bm}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{StyleBlue}{HTML}{1565C0}
+\definecolor{StyleOrange}{HTML}{E65100}
+\definecolor{StyleRed}{HTML}{B71C1C}
+\definecolor{StyleDarkGray}{HTML}{424242}
+\definecolor{StyleGray}{HTML}{9E9E9E}
+\definecolor{StyleTintOrange}{HTML}{FFF3E0}
+\definecolor{StyleTintPurple}{HTML}{F3E5F5}
+\definecolor{StyleTintGray}{HTML}{F5F5F5}
+\definecolor{StyleTintBlue}{HTML}{E3F2FD}
+
+\begin{document}
+\fontsize{16}{19}\selectfont
+\begin{tikzpicture}[x=1in,y=1in,line cap=round,line join=round,
+    every node/.style={font=\fontsize{16}{19}\selectfont},
+    arr/.style={-{Stealth[length=6pt,width=5pt]},line width=1.2pt}]
+  % exact figure size: 5.85 x 5.3 in including the 2 pt border
+  \useasboundingbox (0,0) rectangle ({5.85-4/72},{5.3-4/72});
+
+  % ------------------------------------------------------------- blade
+  % fir-tree root
+  \fill[StyleTintGray,draw=StyleDarkGray,line width=0.8pt]
+    (0.62,2.10) -- (0.50,2.20) -- (0.64,2.30) -- (0.48,2.42) -- (0.63,2.52) -- (0.46,2.64)
+    -- (1.24,2.64) -- (1.07,2.52) -- (1.22,2.42) -- (1.06,2.30) -- (1.20,2.20) -- (1.08,2.10) -- cycle;
+  % platform
+  \fill[StyleTintGray,draw=StyleDarkGray,line width=0.8pt] (0.22,2.64) rectangle (1.48,2.80);
+  % coated airfoil
+  \fill[StyleTintOrange,draw=StyleDarkGray,line width=0.8pt]
+    (0.48,2.80) .. controls (0.22,3.55) and (0.30,4.45) .. (0.46,4.98)
+    -- (1.36,4.92) .. controls (1.22,4.25) and (1.30,3.45) .. (1.30,2.80) -- cycle;
+  % camber line hint and cooling holes
+  \draw[StyleGray,line width=0.6pt] (0.78,2.85) .. controls (0.62,3.7) and (0.70,4.5) .. (0.84,4.94);
+  \foreach \y in {3.05,3.35,3.65,3.95,4.25} \fill[StyleDarkGray] (0.40,\y) circle (0.018);
+  \node[anchor=south] at (0.86,5.00) {turbine blade};
+
+  % point of interest and magnifier lines
+  \coordinate (P) at (0.47,4.52);
+  \draw[StyleDarkGray,dashed,line width=0.7pt] ($(P)+(0,0.15)$) -- (2.40,4.22);
+  \draw[StyleDarkGray,dashed,line width=0.7pt] ($(P)+(0,-0.15)$) -- (2.40,2.55);
+  \draw[StyleRed,line width=1.6pt,fill=white,fill opacity=0.35] (P) circle (0.15);
+  \draw[StyleRed,line width=0.8pt] ($(P)+(0.11,0.11)$) -- (1.50,4.98);
+  \node[StyleRed,anchor=south west,inner sep=1pt] at (1.50,4.98) {hot spot};
+
+  % ------------------------------------------------------------- FE model
+  \def\xa{2.40}\def\xb{4.95}
+  \fill[StyleTintGray]   (\xa,2.55) rectangle (\xb,3.45);
+  \fill[StyleTintPurple] (\xa,3.45) rectangle (\xb,3.77);
+  \fill[StyleTintOrange] (\xa,3.77) rectangle (\xb,4.22);
+  \draw[StyleDarkGray,line width=0.9pt] (\xa,2.55) rectangle (\xb,4.22);
+  \draw[StyleDarkGray,line width=0.6pt] (\xa,3.45) -- (\xb,3.45);
+  \draw[StyleRed,line width=2.2pt] (\xa,3.77) -- (\xb,3.77);
+  \node at ({(\xa+\xb)/2},4.00) {YSZ, 350~$\mu$m};
+  \node at ({(\xa+\xb)/2},3.61) {NiCrAlY, 150~$\mu$m};
+  \node at ({(\xa+\xb)/2},3.00) {Ni alloy, 5.3~mm};
+  \node[StyleRed,anchor=west] at (\xb+0.04,3.80) {$\Gamma_{\mathrm{c}}$};
+  % free edge
+  \node[anchor=west,align=left] at (\xb+0.04,3.02) {free\\[-3pt]edge};
+  % symmetry rollers on the left edge (u_x = 0)
+  \foreach \y in {2.75,3.10,3.45,3.80}
+    \draw[StyleDarkGray,line width=0.7pt] (\xa-0.06,\y) circle (0.06);
+  \draw[StyleDarkGray,line width=0.9pt] (\xa-0.12,2.60) -- (\xa-0.12,4.10);
+  % pin at the bottom-left corner (u_y = 0)
+  \draw[StyleDarkGray,line width=0.8pt,fill=white] (\xa,2.55) -- ++(-0.09,-0.15) -- ++(0.18,0) -- cycle;
+  % thermal loads: cooling of both faces
+  \foreach \x in {2.65,3.25,3.85,4.45}
+    \draw[arr,StyleRed] (\x,4.52) -- (\x,4.26);
+  \node[StyleRed,anchor=south] at ({(\xa+\xb)/2},4.50) {$1250\to25\ ^\circ$C at $10\ ^\circ$C/s};
+  \foreach \x in {2.65,3.25,3.85,4.45}
+    \draw[arr,StyleBlue] (\x,2.24) -- (\x,2.50);
+  \node[StyleBlue,anchor=north] at ({(\xa+\xb)/2},2.24) {$800\to25\ ^\circ$C};
+
+  % ------------------------------------------------------------- data
+  \node[anchor=north west,inner sep=0pt] at (0.05,1.82) {%
+    \renewcommand{\arraystretch}{1.05}%
+    \begin{tabular}{@{}l r r r@{}}
+      & $E$ (GPa) & $\alpha$ ($10^{-6}$/K) & $k$ (W/mK)\\[1pt]
+      \hline
+      YSZ      &  80 & 10.8 &  1.0\\
+      NiCrAlY  & 130 & 15.4 & 20.7\\
+      Ni alloy & 200 & 15.0 & 19.0
+    \end{tabular}};
+  \node[anchor=south west,inner sep=0pt,StyleRed] at (0.05,0.26)
+    {$\Gamma_{\mathrm{c}}$: $N=380$ MPa, $G_{\mathrm{Ic}}=60$, $G_{\mathrm{IIc}}=240$ J/m$^2$};
+  \node[anchor=south west,inner sep=0pt,font=\fontsize{10}{12}\selectfont,StyleDarkGray] at (0.05,0.0)
+    {Kahraman \& Taymaz (2012); Krishnasamy et al.\ (2019). Schematic, not to scale.};
+\end{tikzpicture}
+\end{document}

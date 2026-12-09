@@ -1,0 +1,124 @@
+"""
+make_animation_v1.py
+Purpose : Example 3 animation frames + MP4: free-edge region of the coated
+          blade during cooling. Top: deformed section (relative motion
+          magnified) colored by top-coat stress, interface colored by damage d.
+          Bottom: damage d along the interface.
+Tool    : Python + matplotlib (Academic_Style_Kit Core/academic_style.py, slide
+          mode, "half" box 5.85 x 5.3 in), ffmpeg for the MP4
+Inputs  : <run>.e and <run>_d_line_XXXX.csv from a tbc_vN.i run (argv[1] = run name)
+Outputs : frames_<run>_v1/frame_XXXX.png, <run>_animation_v1.mp4 (this folder)
+Change  : first version
+"""
+import csv
+import glob
+import os
+import subprocess
+import sys
+
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.collections import PolyCollection, LineCollection
+from matplotlib import colors
+
+sys.path.insert(0, "/home/hasan/Academic_Style_Kit/Core")
+import academic_style as style
+from exo_read_v1 import Exodus
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RUN = sys.argv[1] if len(sys.argv) > 1 else "run_v2"
+MAG = float(sys.argv[2]) if len(sys.argv) > 2 else 30.0     # magnification of relative motion
+X0 = 12.0                                                    # window start (mm)
+Y0, Y1 = 4.85, 5.85                                          # window in y (mm)
+SMAX = 600.0                                                 # stress color range (MPa)
+
+e = Exodus(os.path.join(HERE, f"{RUN}.e"))
+blk = {n: i for i, n in enumerate(e.block_names)}
+times = e.time
+
+# damage line files, one per time step (index = step number)
+dfiles = sorted(glob.glob(os.path.join(HERE, f"{RUN}_d_line_*.csv")))
+
+
+def read_dline(step):
+    if step >= len(dfiles):
+        return None, None
+    r = list(csv.DictReader(open(dfiles[step])))
+    if not r:
+        return None, None
+    return np.array([float(a["x"]) for a in r]), np.array([float(a["damage"]) for a in r])
+
+
+def deformed(step):
+    ux, uy = e.nodal("disp_x", step), e.nodal("disp_y", step)
+    # remove the uniform free contraction so only relative motion is magnified
+    xmax = e.x.max()
+    i_r = np.argmin((e.x - xmax) ** 2 + e.y ** 2)            # bottom-right node
+    i_t = np.argmin(e.x ** 2 + (e.y - 5.3) ** 2)             # substrate top at the axis
+    ex, ey = ux[i_r] / xmax, uy[i_t] / 5.3
+    return e.x + MAG * (ux - ex * e.x), e.y + MAG * (uy - ey * e.y)
+
+
+style.use("slide")
+outdir = os.path.join(HERE, f"frames_{RUN}_v1")
+os.makedirs(outdir, exist_ok=True)
+norm = colors.Normalize(-SMAX, SMAX)
+cmap = plt.get_cmap("RdBu_r")
+dmap = plt.get_cmap("viridis")
+
+for step, t in enumerate(times):
+    fig = plt.figure(figsize=style.size("half"))
+    fig.set_constrained_layout(False)
+    ax1 = fig.add_axes([0.13, 0.47, 0.70, 0.48])
+    ax2 = fig.add_axes([0.13, 0.12, 0.70, 0.24])
+    cax = fig.add_axes([0.85, 0.47, 0.03, 0.48])
+    X, Y = deformed(step)
+    for name in ("substrate", "bond", "topcoat"):
+        b = blk[name]
+        conn = e.connect[b]
+        cx = e.x[conn].mean(axis=1)
+        keep = (cx > X0) & (e.y[conn].mean(axis=1) > Y0)
+        polys = np.stack([X[conn[keep]], Y[conn[keep]]], axis=-1)
+        if name == "topcoat":
+            sxx = e.elemental("stress_xx", step, b)[keep]
+            pc = PolyCollection(polys, array=sxx, cmap=cmap, norm=norm, edgecolors="none")
+        else:
+            pc = PolyCollection(polys, facecolors=style.TINTS["purple"] if name == "bond" else "#F5F5F5",
+                                edgecolors="none")
+        ax1.add_collection(pc)
+    # interface colored by damage (bond-coat top face, deformed)
+    xd, dd = read_dline(step)
+    if xd is not None:
+        conn = e.connect[blk["bond"]]
+        top = np.unique(conn[np.isclose(e.y[conn], 5.45)])
+        top = top[np.argsort(e.x[top])]
+        top = top[e.x[top] >= X0]
+        dn = np.interp(e.x[top], xd, dd)
+        seg = np.stack([np.c_[X[top][:-1], Y[top][:-1]], np.c_[X[top][1:], Y[top][1:]]], axis=1)
+        lc = LineCollection(seg, array=0.5 * (dn[:-1] + dn[1:]), cmap=dmap, norm=colors.Normalize(0, 1), linewidths=4)
+        ax1.add_collection(lc)
+    ax1.set_xlim(X0, 15.25)
+    ax1.set_ylim(Y0, Y1 + 0.1)
+    ax1.set_xticks([]); ax1.set_yticks([])
+    T_top = max(25.0, 1250.0 - 10.0 * t)
+    ax1.set_title(f"t = {t:5.1f} s,  surface {T_top:4.0f} °C", fontsize=16)
+    cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax)
+    cb.set_label(r"$\sigma_{xx}$ top coat (MPa)", fontsize=16)
+    cb.ax.tick_params(labelsize=14)
+    # damage along the interface
+    if xd is not None:
+        ax2.plot(xd, dd, color=style.SERIES[2])
+    ax2.set_xlim(X0, 15.25)
+    ax2.set_ylim(-0.05, 1.05)
+    ax2.set_xlabel(r"$x$ (mm)")
+    ax2.set_ylabel(r"$d$")
+    fig.savefig(os.path.join(outdir, f"frame_{step:04d}.png"), dpi=150)
+    plt.close(fig)
+
+mp4 = os.path.join(HERE, f"{RUN}_animation_v1.mp4")
+subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "12",
+                "-i", os.path.join(outdir, "frame_%04d.png"),
+                "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-pix_fmt", "yuv420p", mp4], check=True)
+print("wrote", mp4, "frames:", len(times))

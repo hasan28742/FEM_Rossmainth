@@ -28,3 +28,12 @@ __pycache__/
 .DS_Store
 *~
 *.swp
+
+# ---- simulation outputs (heavy, regenerable from the inputs) ----
+*.e
+*_cp/
+project/**/Frames/
+project/**/frames_*/
+
+# ---- private research repo cloned here (never push to this public repo) ----
+project/mowry-cdm-czm/

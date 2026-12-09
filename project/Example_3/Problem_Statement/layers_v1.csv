@@ -1,0 +1,4 @@
+layer,symbol,H_um,E_GPa,nu,alpha_1e-6_per_K,k_W_per_mK,rho_kg_per_m3,c_J_per_kgK,source_thermal_geometry,source_elastic
+Top coat (APS 8YSZ),TC,350,80,0.15,10.8,1.0,5240,582,kahraman2012lifetime,krishnasamy2019porosity
+Bond coat (NiCrAlY),BC,150,130,0.30,15.4,20.7,7710,567,kahraman2012lifetime,krishnasamy2019porosity
+Substrate (Ni superalloy),S,5300,200,0.28,15.0,19.0,8190,575,kahraman2012lifetime,krishnasamy2019porosity
