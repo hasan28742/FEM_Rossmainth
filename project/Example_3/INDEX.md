@@ -6,7 +6,7 @@ Status (2026-12-09): done. One slide = problem sketch (left half) + animation (r
 
 | What | File |
 |---|---|
-| Problem sketch: blade, hot spot, FE geometry, BCs, data (5.85 x 5.3 in, insert at 100%) | `Problem_Statement/problem_sketch_v3.png` (+ `.pdf`, `.tex`) |
+| Problem sketch: blade, hot spot, FE geometry, BCs, data (5.85 x 5.3 in, insert at 100%) | `Problem_Statement/problem_sketch_v4.png` (+ `.pdf`, `.tex`) |
 | Animation (fits the 5.85 x 5.3 in half box) | `Final/tbc_animation_v4.mp4` |
 | Static fallback (last frame) | `Final/tbc_animation_v4_last_frame.png` |
 | How to rebuild, model, result, caveats | `Final/README.md` |
@@ -23,7 +23,7 @@ Status (2026-12-09): done. One slide = problem sketch (left half) + animation (r
 
 | Folder | Contents |
 |---|---|
-| `Problem_Statement/` | slide sketch v1 to v3 (v3 current); background notes `tbc_problem_v4.pdf` (PDEs, weak form, full tables; not for slides); CSV data and table script; `references.bib` |
+| `Problem_Statement/` | slide sketch v1 to v4 (v4 current); background notes `tbc_problem_v4.pdf` (PDEs, weak form, full tables; not for slides); CSV data and table script; `references.bib` |
 | `Trial/` | every trial input, run, and animation version (below) |
 | `Final/` | clean copy: `tbc_v4.i`, scripts, MP4, `Results/` (55 MB, keep out of git), `Frames/` |
 
@@ -49,5 +49,10 @@ Status (2026-12-09): done. One slide = problem sketch (left half) + animation (r
 - Assumed: interface conductances h0, h_gap (their effect is below 1 C here).
 
 Note: the background notes PDF and `interface_v1.csv` still list the original
-strong interface (N = 380, S = 1520 MPa); the slide sketch v3 and the final run
+strong interface (N = 380, S = 1520 MPa); the slide sketches v3, v4 and the final run
 use the aged value.
+
+Note (2026-12-09): sketch v4 draws the bottom edge clamped (no rigid-body motion),
+by choice, without a rerun. The run `Final/tbc_v4.i` holds the bottom only by a
+corner pin (u_y = 0) plus the left symmetry rollers (u_x = 0); the bottom face is
+free to shrink and bend. Sketch v3 shows the BCs exactly as run.

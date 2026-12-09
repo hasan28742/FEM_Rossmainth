@@ -1,0 +1,160 @@
+% =============================================================================
+% interface_math_v4.tex
+% Purpose : two slide images connecting the cohesive interface to the
+%           Poisson / Cauchy problem (page 1: Poisson with an imperfect
+%           interface; page 2: Cauchy + Camanho law + Galerkin on a broken space)
+% Tool    : LaTeX + TikZ, Academic_Style_Kit Preamble (copied as Preamble.tex)
+% Size    : each page exactly 12.0 x 5.9 in (kit "full" slide area), 18 pt text
+% Build   : pdflatex interface_math_v4
+%           pdftoppm -r 300 -png interface_math_v4.pdf interface_math_v4
+% Outputs : interface_math_v4.pdf, interface_math_v4-1.png, interface_math_v4-2.png
+% Change  : vs v3, last line on page 2 shortened so it does not wrap
+% (v3 vs v2: (1-d)K label moved outside the triangle with a leader line,
+%           columns narrowed to fit the page width)
+% (v2 vs v1: long equations split so nothing runs off the page, display
+%           spacing set after \begin{document}, (1-d)K label beside the unloading line)
+% =============================================================================
+\documentclass[12pt]{article}
+\input{Preamble}
+\usepackage[paperwidth=12in,paperheight=5.9in,margin=0.22in]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\newcommand{\jump}[1]{[\![#1]\!]}
+\newcommand{\Gc}{\Gamma_{\mathrm{c}}}
+\newcommand{\lab}[1]{{\color{StyleDarkGray}\bfseries #1}\par}
+
+\begin{document}
+\fontsize{18}{22}\selectfont
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}%
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{2pt}%
+
+% ============================================================== page 1
+\begin{minipage}[c]{4.15in}\centering
+\begin{tikzpicture}[x=1in,y=1in,font=\fontsize{18}{22}\selectfont]
+  % domain split by the interface
+  \fill[StyleTintBlue]   (0,0) -- (3.6,0) -- (3.6,1.35) .. controls (2.4,1.55) and (1.2,1.15) .. (0,1.4) -- cycle;
+  \fill[StyleTintOrange] (0,1.4) .. controls (1.2,1.15) and (2.4,1.55) .. (3.6,1.35) -- (3.6,2.7) -- (0,2.7) -- cycle;
+  \draw[StyleDarkGray,line width=1pt] (0,0) rectangle (3.6,2.7);
+  \draw[StyleRed,line width=2.4pt] (0,1.4) .. controls (1.2,1.15) and (2.4,1.55) .. (3.6,1.35);
+  \node at (0.75,0.55) {$\Omega^-$};
+  \node at (0.75,2.2)  {$\Omega^+$};
+  \node[StyleRed,anchor=south] at (2.95,1.42) {$\Gc$};
+  % normal from minus to plus
+  \draw[-{Stealth[length=7pt]},line width=1.3pt] (1.8,1.35) -- (1.8,1.95) node[right] {$\bm n$};
+  % probe line
+  \draw[StyleDarkGray,dashed,line width=0.8pt] (2.6,0.15) -- (2.6,2.55);
+  % u along the probe line
+  \begin{scope}[shift={(0.15,-2.25)}]
+    \draw[-{Stealth[length=6pt]},line width=0.9pt] (0,0) -- (3.4,0) node[below left] {$y$};
+    \draw[-{Stealth[length=6pt]},line width=0.9pt] (0,0) -- (0,1.75) node[left] {$u$};
+    \draw[StyleBlue,line width=1.8pt] (0.1,0.25) .. controls (0.8,0.45) and (1.3,0.6) .. (1.7,0.65);
+    \draw[StyleOrange,line width=1.8pt] (1.7,1.25) .. controls (2.1,1.3) and (2.6,1.45) .. (3.2,1.55);
+    \draw[StyleRed,dashed,line width=0.8pt] (1.7,0) -- (1.7,1.6);
+    \draw[{Stealth[length=5pt]}-{Stealth[length=5pt]},StyleRed,line width=1.1pt] (1.85,0.65) -- (1.85,1.25);
+    \node[StyleRed,anchor=west] at (1.9,0.95) {$\jump{u}=u^+-u^-$};
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{7.36in}
+\lab{Strong form: Poisson on each side, flux $\propto$ jump on $\Gc$}
+\vspace{-6pt}
+\begin{equation*}
+  -\nabla\cdot(k\nabla u)=f\ \ \text{in }\Omega^+,\ \Omega^-,
+  \qquad
+  k\,\partial_n u^+ = k\,\partial_n u^- = \kappa\,\jump{u}\ \ \text{on }\Gc .
+\end{equation*}
+\lab{Multiply by $v$, integrate by parts on $\Omega^-$ and on $\Omega^+$ separately}
+\vspace{-8pt}
+\begin{equation*}
+  \sum_{\pm}\int_{\Omega^\pm}\!k\nabla u\cdot\nabla v
+  \;\underbrace{-\int_{\Gc}\!k\,\partial_n u^-\,v^-}_{\text{from }\Omega^-\text{ (normal }+\bm n)}
+  \;\underbrace{+\int_{\Gc}\!k\,\partial_n u^+\,v^+}_{\text{from }\Omega^+\text{ (normal }-\bm n)}
+  =\int_{\Omega}\!f v
+\end{equation*}
+\lab{Weak form: both fluxes $=\kappa\jump{u}$, so the two edge terms merge}
+\vspace{-6pt}
+\begin{equation*}
+  \underbrace{\sum_{\pm}\int_{\Omega^\pm}\!k\nabla u\cdot\nabla v}_{\text{bulk: usual Poisson}}
+  +\underbrace{\int_{\Gc}\!\kappa\,\jump{u}\jump{v}}_{\text{interface: jump term}}
+  =\int_{\Omega}\!f v
+\end{equation*}
+\centerline{$\forall\, v\in V=\{v:\ v|_{\Omega^\pm}\in H^1(\Omega^\pm)\}$\quad (jumps allowed on $\Gc$)}
+\vspace{2pt}
+\lab{Limits}
+$\kappa\to\infty$: $\jump{u}\to0$, ordinary Poisson (perfect bond).\\
+$\kappa=0$: two Neumann problems (fully cracked).
+\end{minipage}
+
+\newpage
+% ============================================================== page 2
+\begin{minipage}[c]{4.3in}\centering
+\begin{tikzpicture}[x=1in,y=1in,font=\fontsize{18}{22}\selectfont]
+  % two rows of Q4 elements with a gap at Gc (exaggerated) to show duplicated nodes
+  \def\gap{0.22}
+  \fill[StyleTintBlue]   (0,0) rectangle (3.6,1.0);
+  \fill[StyleTintOrange] (0,1.0+\gap) rectangle (3.6,2.0+\gap);
+  \foreach \x in {0,1.2,2.4} {
+    \draw[StyleDarkGray,line width=0.9pt] (\x,0) rectangle (\x+1.2,1.0);
+    \draw[StyleDarkGray,line width=0.9pt] (\x,1.0+\gap) rectangle (\x+1.2,2.0+\gap);}
+  \draw[StyleRed,line width=2.2pt] (0,1.0+\gap/2) -- (3.6,1.0+\gap/2);
+  \foreach \x in {0,1.2,2.4,3.6} {
+    \fill[StyleDarkGray] (\x,0) circle (0.045);
+    \fill[StyleDarkGray] (\x,2.0+\gap) circle (0.045);
+    \fill[StyleBlue]   (\x,1.0) circle (0.06);
+    \fill[StyleOrange] (\x,1.0+\gap) circle (0.06);}
+  % Gauss points on one interface edge
+  \foreach \s in {0.2113,0.7887}
+    \node[StyleRed,font=\fontsize{16}{18}\selectfont] at ({1.2+1.2*\s},{1.0+\gap/2}) {$\times$};
+  \node at (0.6,0.5) {$\Omega^-$};
+  \node at (0.6,1.5+\gap) {$\Omega^+$};
+  \node[StyleRed,anchor=west] at (3.65,1.0+\gap/2) {$\Gc$};
+  \node[anchor=north,align=center,font=\fontsize{16}{19}\selectfont] at (1.8,-0.05)
+    {Q4 elements; nodes on $\Gc$ doubled};
+  % bilinear Camanho law
+  \begin{scope}[shift={(0.2,-2.95)}]
+    \fill[StyleTintOrange] (0,0) -- (0.55,1.3) -- (3.0,0) -- cycle;
+    \draw[-{Stealth[length=6pt]},line width=0.9pt] (0,0) -- (3.45,0) node[below left] {$\delta_m$};
+    \draw[-{Stealth[length=6pt]},line width=0.9pt] (0,0) -- (0,1.7) node[left] {$t_c$};
+    \draw[StyleRed,line width=1.8pt] (0,0) -- (0.55,1.3) -- (3.0,0);
+    \draw[StyleRed,dashed,line width=1.0pt] (1.55,0.77) -- (0,0);
+    \node[anchor=east] at (0.3,0.75) {$K$};
+    \node at (1.25,0.33) {$G_c$};
+    \draw[StyleDarkGray,line width=0.6pt] (1.15,0.60) -- (1.75,1.12);
+    \node[anchor=west,font=\fontsize{16}{19}\selectfont] at (1.75,1.15) {$(1-d)K$};
+    \node[anchor=south] at (0.55,1.3) {$N$};
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{7.22in}
+\lab{Strong form: Cauchy on each side, traction $=$ Camanho law on $\Gc$}
+\vspace{-6pt}
+\begin{gather*}
+  -\nabla\cdot\bm\sigma=\bm 0\ \ \text{in }\Omega^\pm,\qquad
+  \bm\sigma=\mathbb{C}:\bm\varepsilon(\bm u),\\
+  \bm\sigma^+\bm n=\bm\sigma^-\bm n=\bm t_c(\jump{\bm u})=(1-d)\,K\,\jump{\bm u}\ \ \text{on }\Gc
+\end{gather*}
+\lab{Weak form: same steps as Poisson ($k\nabla u\to\bm\sigma$, $\kappa\jump{u}\to\bm t_c$)}
+\vspace{-6pt}
+\begin{equation*}
+  \int_{\Omega}\bm\sigma(\bm u):\bm\varepsilon(\bm v)
+  +\underbrace{\int_{\Gc}\bm t_c(\jump{\bm u})\cdot\jump{\bm v}}_{\text{Camanho term}}
+  =\int_{\Gamma_t}\bar{\bm t}\cdot\bm v
+  \qquad\forall\,\bm v\in V\ \text{(broken)}
+\end{equation*}
+\lab{Galerkin: $V_h\subset V$ (Q4, broken only on $\Gc$), Newton per load step}
+\vspace{-6pt}
+\begin{equation*}
+  \bm A\,\Delta\bm U=-\bm R,\qquad
+  \bm A=\sum_e \underbrace{\int_{\Omega_e}\!\bm B^{\mathsf T}\mathbb{C}\,\bm B}_{\text{Q4, }2\times2\text{ Gauss}}
+  +\sum_{\Gamma_e}\underbrace{\int_{\Gamma_e}\!\bm B_\Gamma^{\mathsf T}\bm D\,\bm B_\Gamma}_{\text{edge, 2-pt Gauss}}
+\end{equation*}
+\centerline{$\bm B_\Gamma=[-\bm N,\ \bm N]$ (gives $\jump{\bm u}$),\qquad $\bm D=\partial\bm t_c/\partial\jump{\bm u}$ (Camanho tangent)}
+\lab{What changes from Poisson}
+\vspace{-2pt}
+{\fontsize{18}{22}\selectfont
+$d=0$: symmetric, coercive $\Rightarrow$ Lax--Milgram holds.\\
+Softening: $\bm D$ indefinite $\Rightarrow$ uniqueness can fail; solved in load steps.}
+\end{minipage}
+
+\end{document}

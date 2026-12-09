@@ -1,0 +1,1033 @@
+% =============================================================================
+% strong_to_weak_v5.tex
+% Purpose : bullet-style derivation notes: strong form to weak form for two
+%           linear elastic blocks joined by a cohesive interface (Camanho law,
+%           undamaged branch), block by block, with sketches; where the PDE
+%           right-hand side, the interface law and K come from; unit check;
+%           the same steps for Poisson.
+% Tool    : LaTeX + TikZ, Academic_Style_Kit Preamble (copied as Preamble.tex)
+% Inputs  : references.bib; q4_*_v1.tex written by make_q4_handcalc_v1.py
+% Build   : python3 make_q4_handcalc_v1.py ; pdflatex strong_to_weak_v5 ;
+%           bibtex strong_to_weak_v5 ; pdflatex strong_to_weak_v5 ; pdflatex strong_to_weak_v5
+% Outputs : strong_to_weak_v5.pdf
+% Change  : vs v4, Sec. 4 explains v, v+, v- (figure + table, no new
+%           equation numbers); one bullet at (15) and at (19) on where v+ and
+%           v- enter. v3 to v4: new Sec. 11: hand calculation of (29) with two Q4
+%           elements and one interface (8 nodes), Gauss quadrature, assembly,
+%           solution. v2 to v3: interface frame written n-hat_n (normal) and n-hat_t
+%           (tangent), opening split into delta_n and delta_t (Sec. 8).
+%           v1 to v2: outward unit normal written n-hat (was nu); interface
+%           normal written n-hat_c (was bold n) so the two stay distinct
+% Note    : the tables hold derivation steps, not data, so they are typed here
+%           (the kit's CSV-to-table rule is meant for numerical data)
+% =============================================================================
+\documentclass[11pt]{article}
+\input{Preamble}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{tcolorbox}
+\usetikzlibrary{decorations.pathmorphing}
+\usepackage{colortbl}
+\input{q4_mats_v1}   % matrix bodies from make_q4_handcalc_v1.py
+\setlist[itemize]{label=$\bullet$,leftmargin=1.3em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\newtcolorbox{resultbox}{colback=StyleTintGray,colframe=StyleGray,boxrule=0.6pt,
+  arc=1.5pt,left=4pt,right=4pt,top=1pt,bottom=3pt}
+
+% ---- notation (direct notation, bold = vector or tensor) ----
+\newcommand{\uu}{\bm{u}}
+\newcommand{\vtest}{\bm{v}}
+\newcommand{\sig}{\bm{\sigma}}
+\newcommand{\eps}{\bm{\varepsilon}}
+\newcommand{\nhat}{\hat{\bm{n}}}                % outward unit normal
+\newcommand{\nN}{\hat{\bm{n}}_{\mathrm{n}}}     % unit normal of the interface
+\newcommand{\nT}{\hat{\bm{n}}_{\mathrm{t}}}     % unit tangent of the interface
+\newcommand{\tb}{\bar{\bm{t}}}
+\newcommand{\bb}{\bm{b}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\ex}{\bm{e}_x}
+\newcommand{\ey}{\bm{e}_y}
+\newcommand{\zero}{\bm{0}}
+\newcommand{\Gc}{\Gamma_{\mathrm{c}}}
+\newcommand{\Gt}{\Gamma_{\mathrm{top}}}
+\newcommand{\Gb}{\Gamma_{\mathrm{bot}}}
+\newcommand{\GL}{\Gamma_{\mathrm{L}}}
+\newcommand{\GR}{\Gamma_{\mathrm{R}}}
+\newcommand{\dO}{\,\mathrm{d}\Omega}
+\newcommand{\dG}{\,\mathrm{d}\Gamma}
+\newcommand{\op}{(\uu^+-\uu^-)}
+\newcommand{\step}[1]{\par\medskip{\bfseries #1}\par\smallskip}
+\newtcolorbox{outsidebox}[1]{colback=StyleTintRed,colframe=StyleRed,boxrule=0.6pt,
+  arc=1.5pt,left=4pt,right=4pt,top=2pt,bottom=3pt,
+  title={\bfseries NOT FROM LECTURE: #1},coltitle=StyleRed,colbacktitle=StyleTintRed,
+  toptitle=1pt,bottomtitle=0pt}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Strong Form to Weak Form:\\[2pt] Two Elastic Blocks Joined by a Cohesive Interface}\\[6pt]
+{\normalsize Derivation notes, MATH 6660 project (Camanho bilinear law, undamaged branch $d=0$)}
+\end{center}
+
+% ---------------------------------------------------------------- roadmap
+\noindent\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}[x=1in,y=1in,font=\footnotesize,
+  box/.style={draw=StyleDarkGray,fill=StyleTintGray,rounded corners=2pt,
+              text width=1.0in,align=center,inner sep=3pt,minimum height=0.62in},
+  arr/.style={-{Stealth[length=5pt]},line width=0.8pt,StyleDarkGray}]
+  \node[box] (b1) at (0,0)    {Force balance on any piece $P$\\ $\Rightarrow$ PDE\\ (Sec.~2)};
+  \node[box] (b2) at (1.27,0) {Strong form:\\ PDE, edges,\\ interface law\\ (Sec.~3)};
+  \node[box] (b3) at (2.54,0) {Multiply by $\vtest$; product rule; divergence thm.\ (Sec.~4)};
+  \node[box] (b4) at (3.81,0) {Each block: edge terms are zero, load or spring (Sec.~5, 6)};
+  \node[box,fill=StyleTintGreen] (b5) at (5.08,0) {Add the blocks:\\ weak form\\ (Sec.~7)};
+  \node[box,fill=StyleTintRed] (b6) at (1.27,-0.95) {Interface law: slice balance + spring (Sec.~8)};
+  \draw[arr] (b1) -- (b2); \draw[arr] (b2) -- (b3); \draw[arr] (b3) -- (b4); \draw[arr] (b4) -- (b5);
+  \draw[arr] (b6) -- (b2);
+\end{tikzpicture}
+\captionof{figure}{Roadmap of the derivation. Every step uses only force balance, the product rule and the divergence theorem; the interface law (red) enters once, in the strong form.}
+\label{fig:roadmap}
+\end{minipage}
+
+% ---------------------------------------------------------------- 1
+\section{The problem}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}[x=1in,y=1in,font=\small]
+  \fill[StyleTintBlue] (0,0) -- (3.6,0) -- (3.6,1.15) .. controls (2.4,1.35) and (1.2,0.95) .. (0,1.2) -- cycle;
+  \fill[StyleTintOrange] (0,1.2) .. controls (1.2,0.95) and (2.4,1.35) .. (3.6,1.15) -- (3.6,2.4) -- (0,2.4) -- cycle;
+  \draw[StyleDarkGray,line width=0.9pt] (0,0) rectangle (3.6,2.4);
+  \draw[StyleRed,line width=2pt] (0,1.2) .. controls (1.2,0.95) and (2.4,1.35) .. (3.6,1.15);
+  \node at (0.55,1.85) {$\Omega^+$};
+  \node at (0.55,0.55) {$\Omega^-$};
+  \node[StyleRed,anchor=north] at (2.95,1.14) {$\Gc$};
+  \draw[-{Stealth[length=6pt]},line width=1.1pt] (1.8,1.156) -- (1.76,1.66) node[right] {$\nN$};
+  \draw[-{Stealth[length=6pt]},line width=1.1pt] (1.8,1.156) -- (2.25,1.189) node[below] {$\nT$};
+  % traction on the top edge
+  \foreach \x in {0.3,0.9,1.5,2.1,2.7,3.3}
+    \draw[StyleGreen,-{Stealth[length=5pt]},line width=1pt] (\x,2.4) -- (\x,2.7);
+  \node[StyleGreen,anchor=south] at (1.8,2.72) {traction $\tb$ on $\Gt$};
+  % body force
+  \draw[StyleDarkGray,-{Stealth[length=5pt]},line width=0.8pt] (2.9,2.05) -- (2.9,1.72) node[right] {$\bb$};
+  \draw[StyleDarkGray,-{Stealth[length=5pt]},line width=0.8pt] (2.9,0.75) -- (2.9,0.42) node[right] {$\bb$};
+  % free edges
+  \node[StyleDarkGray,anchor=east] at (-0.05,1.8) {$\sig\nhat=\zero$};
+  \node[StyleDarkGray,anchor=east] at (-0.05,0.6) {$\sig\nhat=\zero$};
+  \node[StyleDarkGray,anchor=west] at (3.65,1.8) {$\sig\nhat=\zero$};
+  \node[StyleDarkGray,anchor=west] at (3.65,0.6) {$\sig\nhat=\zero$};
+  \node[StyleDarkGray,anchor=north] at (1.8,-0.04) {$\sig\nhat=\zero$};
+  % pin at A
+  \draw[fill=StyleLightGray,line width=0.7pt] (0,0) -- (-0.11,-0.19) -- (0.11,-0.19) -- cycle;
+  \draw[line width=0.7pt] (-0.2,-0.19) -- (0.2,-0.19);
+  \foreach \h in {-0.14,-0.06,0.02,0.10,0.18} \draw[line width=0.5pt] (\h,-0.19) -- (\h-0.06,-0.26);
+  % roller at B
+  \draw[fill=StyleLightGray,line width=0.7pt] (3.6,0) -- (3.49,-0.15) -- (3.71,-0.15) -- cycle;
+  \draw[fill=white,line width=0.6pt] (3.54,-0.185) circle (0.035) (3.66,-0.185) circle (0.035);
+  \draw[line width=0.7pt] (3.4,-0.22) -- (3.8,-0.22);
+  \foreach \h in {3.46,3.54,3.62,3.70,3.78} \draw[line width=0.5pt] (\h,-0.22) -- (\h-0.06,-0.29);
+  \node[anchor=north] at (0,-0.3) {$A$: $\uu=\zero$};
+  \node[anchor=north] at (3.6,-0.33) {$B$: $\uu\cdot\ey=0$};
+  % axes
+  \draw[-{Stealth[length=4pt]},line width=0.7pt] (-0.75,2.05) -- (-0.42,2.05) node[right] {$\ex$};
+  \draw[-{Stealth[length=4pt]},line width=0.7pt] (-0.75,2.05) -- (-0.75,2.38) node[above] {$\ey$};
+\end{tikzpicture}
+\captionof{figure}{Two elastic blocks joined along the interface $\Gc$. The top edge carries the traction $\tb$, both blocks carry the body force $\bb$, $A$ is pinned, $B$ sits on a roller, and all other outer edges are free. On $\Gc$, the unit normal $\nN$ points from $\Omega^-$ into $\Omega^+$ and $\nT$ is the unit tangent.}
+\label{fig:problem}
+\end{minipage}
+
+\begin{itemize}
+\item Two linear elastic blocks: $\Omega^+$ on top, $\Omega^-$ below. They meet along the interface $\Gc$.
+\item $\nhat$: outward unit normal of the block being integrated.
+\item $\nN$: unit normal of the interface $\Gc$, from $\Omega^-$ into $\Omega^+$ (one fixed direction for the whole note). On $\Gc$: $\nhat=-\nN$ for $\Omega^+$ and $\nhat=+\nN$ for $\Omega^-$.
+\item $\nT$: unit tangent of $\Gc$, $\nN$ turned $90^\circ$ clockwise ($\nT=\ex$ where $\nN=\ey$).
+\item $\uu^+$, $\uu^-$: the values of $\uu$ on $\Gc$ seen from $\Omega^+$ and from $\Omega^-$. They may differ: $\uu^+-\uu^-$ is the opening and sliding of the interface.
+\item Loads: traction $\tb$ on the top edge, body force $\bb$ in both blocks. Supports: $A$ pinned, $B$ on a roller.
+\end{itemize}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\captionof{table}{Notation and units. Bold symbols are vectors or tensors.}
+\label{tab:notation}
+\small
+\begin{tabular}{llll}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} & \textbf{mm--N--MPa} & \textbf{SI} \\
+\midrule
+$\uu$ & displacement (the unknown) & mm & m \\
+$\vtest$ & test function (a virtual displacement) & mm & m \\
+$\sig$ & Cauchy stress, symmetric & MPa & Pa \\
+$\eps(\uu)=\tfrac12(\nabla\uu+\nabla\uu^{\top})$ & small strain & 1 & 1 \\
+$\CC$ & elasticity tensor & MPa & Pa \\
+$\bb$ & body force per unit volume & N/mm$^3$ & N/m$^3$ \\
+$\tb$ & applied traction on $\Gt$ (force per area) & MPa & Pa \\
+$\nhat$ & outward unit normal of a block & 1 & 1 \\
+$\nN$, $\nT$ & unit normal and unit tangent of $\Gc$ & 1 & 1 \\
+$\uu^+$, $\uu^-$ & $\uu$ on $\Gc$ from $\Omega^+$, from $\Omega^-$ & mm & m \\
+$K$ & interface (penalty) stiffness & N/mm$^3$ & N/m$^3$ \\
+$d$ & interface damage, from 0 to 1 & 1 & 1 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+% ---------------------------------------------------------------- 2
+\section{Where the PDE comes from, and what its right-hand side is}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}[x=1in,y=1in,font=\small]
+  \fill[StyleTintBlue] (0,0) rectangle (2.8,1.5);
+  \draw[StyleGray,line width=0.6pt] (0,0) rectangle (2.8,1.5);
+  \node[StyleDarkGray,anchor=north west] at (0.03,1.47) {$\Omega^+$ or $\Omega^-$};
+  \draw[StyleDarkGray,line width=1pt,fill=white] plot[smooth cycle,tension=0.8]
+    coordinates {(0.75,0.35) (1.55,0.28) (2.0,0.72) (1.65,1.15) (0.95,1.12) (0.55,0.75)};
+  \node at (0.95,0.72) {$P$};
+  \draw[StyleDarkGray,-{Stealth[length=5pt]},line width=0.9pt] (1.35,0.92) -- (1.35,0.55) node[right] {$\bb$};
+  \draw[StyleGreen,-{Stealth[length=5pt]},line width=1pt] (2.0,0.72) -- (2.38,0.9) node[right] {$\sig\nhat$};
+  \draw[StyleGreen,-{Stealth[length=5pt]},line width=1pt] (0.95,1.12) -- (0.74,1.4);
+  \draw[StyleGreen,-{Stealth[length=5pt]},line width=1pt] (0.75,0.35) -- (0.5,0.1);
+  \draw[-{Stealth[length=5pt]},line width=0.8pt,dashed] (1.65,1.15) -- (1.8,1.42) node[right] {$\nhat$};
+\end{tikzpicture}
+\captionof{figure}{Any piece $P$ cut out of a block. The surrounding material pushes on its surface with the traction $\sig\nhat$ (green); the body force $\bb$ acts on its volume.}
+\label{fig:piece}
+\end{minipage}
+
+\begin{itemize}
+\item Two kinds of force act on $P$: the traction $\sig\nhat$ on its surface and the body force $\bb$ on its volume.
+\item Static force balance (no acceleration):
+\begin{equation}
+\int_{\partial P}\sig\nhat\dG+\int_P\bb\dO=\zero .
+\label{eq:balanceP}
+\end{equation}
+\item Divergence theorem on the surface term:
+\begin{equation}
+\int_{\partial P}\sig\nhat\dG=\int_P\nabla\cdot\sig\dO .
+\label{eq:divP}
+\end{equation}
+\item Put \eqref{eq:divP} into \eqref{eq:balanceP}:
+\begin{equation}
+\int_P\big(\nabla\cdot\sig+\bb\big)\dO=\zero\quad\text{for every piece }P
+\quad\Longrightarrow\quad -\nabla\cdot\sig=\bb\ \text{ at every point.}
+\label{eq:pdeP}
+\end{equation}
+\item Balance of moments on $P$ gives $\sig=\sig^{\top}$, which Section~\ref{sec:tools} uses.
+\item \textbf{The right-hand side is the body force} $\bb$ (force per volume), for example gravity $\rho\bm g$. Statics has no inertia term; dynamics would give $-\nabla\cdot\sig=\bb-\rho\ddot{\uu}$.
+\item \textbf{The force on the top edge is a traction} $\tb$ (force per area). It acts on the outer surface only, so it enters \eqref{eq:balanceP} only for a piece $P$ that touches $\Gt$, where $\sig\nhat=\tb$. It is a boundary condition, never a term of the PDE.
+\item With $\bb=\zero$ (gravity neglected, as in delamination tests) the PDE is $\nabla\cdot\sig=\zero$ and the whole load enters through $\tb$.
+\item Poisson analogy: in $-\nabla\cdot(k\nabla u)=f$ the source $f$ plays the role of $\bb$, and a prescribed boundary flux (Neumann data) plays the role of $\tb$.
+\end{itemize}
+
+% ---------------------------------------------------------------- 3
+\section{Strong form}
+\label{sec:strong}
+
+\begin{resultbox}
+\vspace{-6pt}
+\begin{align}
+-\nabla\cdot\sig &= \bb && \text{in }\Omega^+\text{ and in }\Omega^-, \label{eq:pde}\\
+\sig &= \CC:\eps(\uu) && \text{in }\Omega^+\text{ and in }\Omega^-, \label{eq:hooke}\\
+\sig\nhat &= \tb && \text{on }\Gt, \label{eq:bctop}\\
+\sig\nhat &= \zero && \text{on the left, right and bottom edges}, \label{eq:bcfree}\\
+\uu(A) &= \zero,\qquad \uu(B)\cdot\ey=0, && \label{eq:supports}\\
+\sig^-\nN=\sig^+\nN &= K\op && \text{on }\Gc . \label{eq:interface}
+\end{align}
+\end{resultbox}
+
+\begin{itemize}
+\item The only unknown is $\uu$; $\sig$ follows from $\uu$ through \eqref{eq:hooke}.
+\item \eqref{eq:interface} is the interface law: the traction on both faces of $\Gc$ equals a spring stiffness $K$ times the opening $\uu^+-\uu^-$. Section~\ref{sec:interface} derives it.
+\item Camanho replaces $K$ by $(1-d)K$ once the interface starts to fail. This note stays on the undamaged branch $d=0$.
+\end{itemize}
+
+% ---------------------------------------------------------------- 4
+\section{Two tools}
+\label{sec:tools}
+
+\begin{itemize}
+\item Product rule ($\sig$ symmetric):
+\begin{equation}
+\nabla\cdot(\sig\vtest)=(\nabla\cdot\sig)\cdot\vtest+\sig:\nabla\vtest .
+\label{eq:product}
+\end{equation}
+\item Divergence theorem on a region $D$ with outward normal $\nhat$, using $(\sig\vtest)\cdot\nhat=(\sig\nhat)\cdot\vtest$ for symmetric $\sig$:
+\begin{equation}
+\int_D\nabla\cdot(\sig\vtest)\dO=\int_{\partial D}(\sig\vtest)\cdot\nhat\dG=\int_{\partial D}(\sig\nhat)\cdot\vtest\dG .
+\label{eq:divergence}
+\end{equation}
+\item Integrate \eqref{eq:product} over $D$ and use \eqref{eq:divergence}:
+\begin{equation}
+\int_D(-\nabla\cdot\sig)\cdot\vtest\dO=\int_D\sig:\nabla\vtest\dO-\int_{\partial D}(\sig\nhat)\cdot\vtest\dG .
+\label{eq:ibp}
+\end{equation}
+\item The 1D version from the lectures is $\int_a^b-(EAu')'\,v\,\mathrm{d}x=\int_a^b EAu'v'\,\mathrm{d}x-\big[EAu'v\big]_a^b$. The bar force $EAu'$ at an end becomes the traction $\sig\nhat$ on a boundary.
+\end{itemize}
+
+\subsection*{The test function $\vtest$ and its two sides $\vtest^+$, $\vtest^-$}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}[x=1in,y=1in,font=\small]
+  % ---- left: the body, one point on the interface
+  \fill[StyleTintOrange] (0,0.9) rectangle (2.2,1.8);
+  \fill[StyleTintBlue] (0,0) rectangle (2.2,0.9);
+  \draw[StyleDarkGray,line width=0.9pt] (0,0) rectangle (2.2,1.8);
+  \draw[StyleRed,line width=2pt] (0,0.9) -- (2.2,0.9);
+  \node at (0.35,1.55) {$\Omega^+$};
+  \node at (0.35,0.25) {$\Omega^-$};
+  \node[StyleRed,anchor=north east] at (2.18,0.88) {$\Gc$};
+  \draw[StyleGray,dashed,line width=0.6pt] (1.1,0.05) -- (1.1,1.75);
+  \node[StyleGray,anchor=north] at (1.1,0.04) {line $L$};
+  \draw[StyleOrange,-{Stealth[length=6pt]},line width=1.2pt] (1.25,1.6) -- (1.25,0.97);
+  \node[StyleOrange,anchor=west,align=left] at (1.3,1.35) {inside $\Omega^+$,\\ toward $\Gc$: $\vtest^+$};
+  \draw[StyleBlue,-{Stealth[length=6pt]},line width=1.2pt] (1.25,0.2) -- (1.25,0.83);
+  \node[StyleBlue,anchor=west,align=left] at (1.3,0.45) {inside $\Omega^-$,\\ toward $\Gc$: $\vtest^-$};
+  \fill[StyleRed] (1.1,0.9) circle (0.035);
+  % ---- right: v along the line L
+  \begin{scope}[xshift=3.05in]
+    \fill[StyleTintBlue] (0,0) rectangle (0.9,1.8);
+    \fill[StyleTintOrange] (0.9,0) rectangle (1.9,1.8);
+    \draw[-{Stealth[length=5pt]},line width=0.7pt] (0,0) -- (2.05,0) node[below] {$y$ along $L$};
+    \draw[-{Stealth[length=5pt]},line width=0.7pt] (0,0) -- (0,1.85) node[left] {$v$};
+    \draw[StyleRed,line width=1.2pt] (0.9,0) -- (0.9,1.75);
+    \node[StyleRed,anchor=north] at (0.9,0) {$\Gc$};
+    \node at (0.45,1.62) {$\Omega^-$};
+    \node at (1.45,1.62) {$\Omega^+$};
+    % bonded: continuous
+    \draw[StyleGray,dashed,line width=0.9pt] (0,0.15) .. controls (0.5,0.45) and (1.3,0.95) .. (1.9,1.15);
+    % cracked: a jump at Gamma_c
+    \draw[StyleDarkGray,line width=1.3pt] (0,0.15) .. controls (0.35,0.3) and (0.7,0.45) .. (0.9,0.5);
+    \draw[StyleDarkGray,line width=1.3pt] (0.9,1.05) .. controls (1.2,1.15) and (1.6,1.25) .. (1.9,1.3);
+    \fill[StyleBlue] (0.9,0.5) circle (0.035);
+    \fill[StyleOrange] (0.9,1.05) circle (0.035);
+    \node[StyleBlue,anchor=west] at (0.93,0.42) {$\vtest^-$};
+    \node[StyleOrange,anchor=east] at (0.87,1.12) {$\vtest^+$};
+    \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]},line width=0.6pt] (0.72,0.5) -- (0.72,1.05);
+    \node[anchor=east,font=\footnotesize] at (0.70,0.78) {$[\vtest]$};
+    \node[StyleGray,anchor=west,font=\footnotesize] at (1.2,0.72) {bonded: $\vtest^+=\vtest^-$};
+  \end{scope}
+\end{tikzpicture}
+\captionof{figure}{Left: one point on $\Gc$, reached from inside each block. Right: one component of a test function along the line $L$. Solid: $\vtest$ jumps at $\Gc$, so its two side values $\vtest^-$ and $\vtest^+$ differ. Dashed: a bonded test function, where they coincide.}
+\label{fig:testsides}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\captionof{table}{One test function, three things to read off it.}
+\label{tab:testsides}
+\small
+\begin{tabular}{llll}
+\toprule
+\textbf{Symbol} & \textbf{Defined on} & \textbf{What it is} & \textbf{Mechanics reading} \\
+\midrule
+$\vtest$ & $\Omega^+\cup\Omega^-$ & the test function; may jump across $\Gc$ & virtual displacement of the body \\
+$\vtest^+$ & $\Gc$ & value of $\vtest$ on $\Gc$, reached from inside $\Omega^+$ & virtual displacement of the upper face \\
+$\vtest^-$ & $\Gc$ & value of $\vtest$ on $\Gc$, reached from inside $\Omega^-$ & virtual displacement of the lower face \\
+$\vtest^+-\vtest^-$ & $\Gc$ & jump $[\vtest]$ of $\vtest$ & virtual opening and sliding \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+\begin{itemize}
+\item $\vtest^+$ and $\vtest^-$ are not new test functions. They are the two edge values of the same $\vtest$ on $\Gc$, one from each side (for the math audience: the traces of $\vtest|_{\Omega^+}$ and $\vtest|_{\Omega^-}$ on $\Gc$). The same holds for $\uu^+$, $\uu^-$.
+\item Why $\vtest$ may jump: $\vtest$ comes from the same space $V$ as $\uu$ (Section~\ref{sec:weak}). $\uu$ may open across $\Gc$, so $\vtest$ may too.
+\item Where they enter: Sections 5 and 6 integrate over one block at a time. A block sees $\vtest$ only from its own inside, so on its edge $\Gc$ it sees one side value: $\Omega^+$ sees $\vtest^+$, $\Omega^-$ sees $\vtest^-$.
+\item Example (Section~\ref{sec:hand}): the hat function $\varphi_3$ of the lower copy of the node $(0,1)$ has $\varphi_3^-=1-x$ and $\varphi_3^+=0$ on $\Gc$; the upper copy $\varphi_5$ has $\varphi_5^+=1-x$ and $\varphi_5^-=0$. Their sum $\varphi_3+\varphi_5$, the hat of a bonded mesh, has equal sides and no jump.
+\end{itemize}
+
+% ---------------------------------------------------------------- 5
+\section{Top block $\Omega^+$}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}[x=1in,y=1in,font=\small]
+  \fill[StyleTintOrange] (0,1.2) .. controls (1.2,0.95) and (2.4,1.35) .. (3.6,1.15) -- (3.6,2.4) -- (0,2.4) -- cycle;
+  \draw[StyleDarkGray,line width=0.9pt] (0,1.2) -- (0,2.4) -- (3.6,2.4) -- (3.6,1.15);
+  \draw[StyleRed,line width=2pt] (0,1.2) .. controls (1.2,0.95) and (2.4,1.35) .. (3.6,1.15);
+  \node at (2.7,1.85) {$\Omega^+$};
+  \draw[StyleGray,-{Stealth[length=5pt]},line width=0.8pt] (0.9,1.115) -- (0.9,1.5) node[right] {$\nN$};
+  % outward normals
+  \draw[-{Stealth[length=6pt]},line width=1.1pt] (1.8,2.4) -- (1.8,2.72);
+  \node[anchor=south] at (1.8,2.74) {$\Gt$:\ \ $\nhat=\ey$,\ \ $\sig\nhat=\tb$};
+  \draw[-{Stealth[length=6pt]},line width=1.1pt] (0,1.8) -- (-0.32,1.8);
+  \node[anchor=east,align=right] at (-0.36,1.8) {$\GL$\\ $\nhat=-\ex$\\ $\sig\nhat=\zero$};
+  \draw[-{Stealth[length=6pt]},line width=1.1pt] (3.6,1.8) -- (3.92,1.8);
+  \node[anchor=west,align=left] at (3.96,1.8) {$\GR$\\ $\nhat=\ex$\\ $\sig\nhat=\zero$};
+  \draw[-{Stealth[length=6pt]},line width=1.1pt] (1.8,1.156) -- (1.83,0.84);
+  \node[anchor=north] at (1.8,0.8) {{\color{StyleRed}$\Gc$}:\ \ $\nhat=-\nN$,\ \ $\sig^+\nhat=-K\op$};
+\end{tikzpicture}
+\captionof{figure}{The top block alone. Each of its four sides with its outward normal $\nhat$ (black arrows) and the traction $\sig\nhat$ known there. The gray arrow is the fixed interface normal $\nN$.}
+\label{fig:top}
+\end{minipage}
+
+\step{Step 1. Multiply \eqref{eq:pde} by $\vtest$ and integrate over $\Omega^+$.}
+\begin{equation}
+\int_{\Omega^+}(-\nabla\cdot\sig)\cdot\vtest\dO=\int_{\Omega^+}\bb\cdot\vtest\dO .
+\label{eq:top1}
+\end{equation}
+
+\step{Step 2. Apply \eqref{eq:ibp} with $D=\Omega^+$ to the left side.}
+\begin{equation}
+\int_{\Omega^+}\sig:\nabla\vtest\dO-\int_{\partial\Omega^+}(\sig\nhat)\cdot\vtest\dG=\int_{\Omega^+}\bb\cdot\vtest\dO .
+\label{eq:top2}
+\end{equation}
+
+\step{Step 3. Split $\partial\Omega^+$ into its four sides.}
+\begin{equation}
+\int_{\partial\Omega^+}(\sig\nhat)\cdot\vtest\dG=\int_{\Gt}(\sig\nhat)\cdot\vtest\dG+\int_{\GL}(\sig\nhat)\cdot\vtest\dG+\int_{\GR}(\sig\nhat)\cdot\vtest\dG+\int_{\Gc}(\sig^+\nhat)\cdot\vtest^+\dG .
+\label{eq:top3}
+\end{equation}
+\begin{itemize}
+\item Each term is $(\sig\nhat)\cdot\vtest$ on one side of $\partial\Omega^+$, with $\vtest$ taken from inside $\Omega^+$. On $\GL$, $\GR$, $\Gt$ this is just $\vtest$; on $\Gc$, which is also the edge of $\Omega^-$, it is the upper side value $\vtest^+$ (Table~\ref{tab:testsides}). The same holds for $\sig$: $\sig^+$.
+\end{itemize}
+
+\step{Step 4. Insert the known $\sig\nhat$ on each side (Table~\ref{tab:top}).}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\captionof{table}{Top block: the four edge terms of \eqref{eq:top3}.}
+\label{tab:top}
+\small
+\begin{tabular}{llll}
+\toprule
+\textbf{Side} & \textbf{Outward $\nhat$} & \textbf{$\sig\nhat$ there} & \textbf{Term becomes} \\
+\midrule
+$\Gt$ & $\ey$ & $\tb$ (applied force) & $\int_{\Gt}\tb\cdot\vtest\dG$ \quad (load) \\
+$\GL$ & $-\ex$ & $\zero$ (free edge) & $0$ \\
+$\GR$ & $\ex$ & $\zero$ (free edge) & $0$ \\
+$\Gc$ & $-\nN$ & $\sig^+(-\nN)=-K\op$ & $-\int_{\Gc}K\op\cdot\vtest^+\dG$ \quad (spring) \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+\begin{itemize}
+\item $\GL$, $\GR$: $\sig\nhat=\zero$, so their terms vanish.
+\item $\Gt$: $\sig\nhat=\tb$ is known but not zero, so its term stays. It is the load.
+\item $\Gc$: $\nhat=-\nN$, so $\sig^+\nhat=-\sig^+\nN=-K\op$ by \eqref{eq:interface}. The term stays. It is the spring.
+\end{itemize}
+\begin{equation}
+\int_{\partial\Omega^+}(\sig\nhat)\cdot\vtest\dG=\int_{\Gt}\tb\cdot\vtest\dG+0+0-\int_{\Gc}K\op\cdot\vtest^+\dG .
+\label{eq:top4}
+\end{equation}
+
+\step{Step 5. Put \eqref{eq:top4} into \eqref{eq:top2}.}
+\begin{resultbox}
+\vspace{-6pt}
+\begin{equation}
+\int_{\Omega^+}\sig:\nabla\vtest\dO+\int_{\Gc}K\op\cdot\vtest^+\dG=\int_{\Omega^+}\bb\cdot\vtest\dO+\int_{\Gt}\tb\cdot\vtest\dG .
+\label{eq:topresult}
+\end{equation}
+\end{resultbox}
+
+% ---------------------------------------------------------------- 6
+\section{Bottom block $\Omega^-$}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}[x=1in,y=1in,font=\small]
+  \fill[StyleTintBlue] (0,0) -- (3.6,0) -- (3.6,1.15) .. controls (2.4,1.35) and (1.2,0.95) .. (0,1.2) -- cycle;
+  \draw[StyleDarkGray,line width=0.9pt] (0,1.2) -- (0,0) -- (3.6,0) -- (3.6,1.15);
+  \draw[StyleRed,line width=2pt] (0,1.2) .. controls (1.2,0.95) and (2.4,1.35) .. (3.6,1.15);
+  \node at (2.7,0.5) {$\Omega^-$};
+  % outward normals
+  \draw[-{Stealth[length=6pt]},line width=1.1pt] (1.8,1.156) -- (1.76,1.48);
+  \node[anchor=south] at (1.8,1.5) {{\color{StyleRed}$\Gc$}:\ \ $\nhat=\nN$,\ \ $\sig^-\nhat=K\op$};
+  \draw[-{Stealth[length=6pt]},line width=1.1pt] (0,0.6) -- (-0.32,0.6);
+  \node[anchor=east,align=right] at (-0.36,0.6) {$\GL$\\ $\nhat=-\ex$\\ $\sig\nhat=\zero$};
+  \draw[-{Stealth[length=6pt]},line width=1.1pt] (3.6,0.6) -- (3.92,0.6);
+  \node[anchor=west,align=left] at (3.96,0.6) {$\GR$\\ $\nhat=\ex$\\ $\sig\nhat=\zero$};
+  \draw[-{Stealth[length=6pt]},line width=1.1pt] (1.8,0) -- (1.8,-0.32);
+  \node[anchor=north] at (1.8,-0.34) {$\Gb$:\ \ $\nhat=-\ey$,\ \ $\sig\nhat=\zero$};
+  % pin at A
+  \draw[fill=StyleLightGray,line width=0.7pt] (0,0) -- (-0.11,-0.19) -- (0.11,-0.19) -- cycle;
+  \draw[line width=0.7pt] (-0.2,-0.19) -- (0.2,-0.19);
+  \foreach \h in {-0.14,-0.06,0.02,0.10,0.18} \draw[line width=0.5pt] (\h,-0.19) -- (\h-0.06,-0.26);
+  \node[anchor=east] at (-0.2,-0.1) {$A$};
+  % roller at B
+  \draw[fill=StyleLightGray,line width=0.7pt] (3.6,0) -- (3.49,-0.15) -- (3.71,-0.15) -- cycle;
+  \draw[fill=white,line width=0.6pt] (3.54,-0.185) circle (0.035) (3.66,-0.185) circle (0.035);
+  \draw[line width=0.7pt] (3.4,-0.22) -- (3.8,-0.22);
+  \foreach \h in {3.46,3.54,3.62,3.70,3.78} \draw[line width=0.5pt] (\h,-0.22) -- (\h-0.06,-0.29);
+  \node[anchor=west] at (3.8,-0.1) {$B$};
+\end{tikzpicture}
+\captionof{figure}{The bottom block alone, with its four sides, outward normals and known tractions. On $\Gc$ its outward normal is $+\nN$, the opposite of the top block.}
+\label{fig:bottom}
+\end{minipage}
+
+\step{Steps 1 and 2. Multiply \eqref{eq:pde} by $\vtest$, integrate over $\Omega^-$, apply \eqref{eq:ibp} with $D=\Omega^-$.}
+\begin{equation}
+\int_{\Omega^-}\sig:\nabla\vtest\dO-\int_{\partial\Omega^-}(\sig\nhat)\cdot\vtest\dG=\int_{\Omega^-}\bb\cdot\vtest\dO .
+\label{eq:bot2}
+\end{equation}
+
+\step{Step 3. Split $\partial\Omega^-$ into its four sides.}
+\begin{equation}
+\int_{\partial\Omega^-}(\sig\nhat)\cdot\vtest\dG=\int_{\Gb}(\sig\nhat)\cdot\vtest\dG+\int_{\GL}(\sig\nhat)\cdot\vtest\dG+\int_{\GR}(\sig\nhat)\cdot\vtest\dG+\int_{\Gc}(\sig^-\nhat)\cdot\vtest^-\dG .
+\label{eq:bot3}
+\end{equation}
+\begin{itemize}
+\item This is where $\vtest$ becomes $\vtest^-$: $\Gc$ is the top edge of $\Omega^-$, and $\Omega^-$ sees $\vtest$ from its own inside, so its $\Gc$ term carries the lower side value $\vtest^-$ (and $\sig^-$). \eqref{eq:bot4} below only replaces $\sig^-\nhat$ by $K\op$; the $\vtest^-$ is already here.
+\end{itemize}
+
+\step{Step 4. Insert the known $\sig\nhat$ on each side (Table~\ref{tab:bottom}).}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\captionof{table}{Bottom block: the four edge terms of \eqref{eq:bot3}.}
+\label{tab:bottom}
+\small
+\begin{tabular}{llll}
+\toprule
+\textbf{Side} & \textbf{Outward $\nhat$} & \textbf{$\sig\nhat$ there} & \textbf{Term becomes} \\
+\midrule
+$\Gb$ & $-\ey$ & $\zero$, plus reactions at $A$, $B$ & $0$ \quad ($\vtest(A)=\zero$, $\vtest(B)\cdot\ey=0$) \\
+$\GL$ & $-\ex$ & $\zero$ (free edge) & $0$ \\
+$\GR$ & $\ex$ & $\zero$ (free edge) & $0$ \\
+$\Gc$ & $\nN$ & $\sig^-\nN=K\op$ & $\int_{\Gc}K\op\cdot\vtest^-\dG$ \quad (spring) \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+\begin{itemize}
+\item $\Gb$, $\GL$, $\GR$: $\sig\nhat=\zero$, so their terms vanish.
+\item Supports: the point reactions $\bm R_A$ at $A$ (any direction) and $R_B\,\ey$ at $B$ do the work $\bm R_A\cdot\vtest(A)+R_B\,\vtest(B)\cdot\ey=0$, because the test function vanishes wherever $\uu$ is prescribed: $\vtest(A)=\zero$, $\vtest(B)\cdot\ey=0$.
+\item $\Gc$: $\nhat=+\nN$, so $\sig^-\nhat=\sig^-\nN=K\op$ by \eqref{eq:interface}. The term stays. It is the spring.
+\end{itemize}
+\begin{equation}
+\int_{\partial\Omega^-}(\sig\nhat)\cdot\vtest\dG=0+0+0+\int_{\Gc}K\op\cdot\vtest^-\dG .
+\label{eq:bot4}
+\end{equation}
+
+\step{Step 5. Put \eqref{eq:bot4} into \eqref{eq:bot2}.}
+\begin{resultbox}
+\vspace{-6pt}
+\begin{equation}
+\int_{\Omega^-}\sig:\nabla\vtest\dO-\int_{\Gc}K\op\cdot\vtest^-\dG=\int_{\Omega^-}\bb\cdot\vtest\dO .
+\label{eq:botresult}
+\end{equation}
+\end{resultbox}
+
+% ---------------------------------------------------------------- 7
+\section{Both blocks together: the weak form}
+\label{sec:weak}
+
+\step{Step 6. Add \eqref{eq:topresult} and \eqref{eq:botresult}.}
+\begin{equation}
+\begin{aligned}
+&\int_{\Omega^+}\sig:\nabla\vtest\dO+\int_{\Omega^-}\sig:\nabla\vtest\dO
++\int_{\Gc}K\op\cdot\vtest^+\dG-\int_{\Gc}K\op\cdot\vtest^-\dG\\
+&\qquad=\int_{\Omega^+\cup\,\Omega^-}\bb\cdot\vtest\dO+\int_{\Gt}\tb\cdot\vtest\dG .
+\end{aligned}
+\label{eq:sum}
+\end{equation}
+
+\step{Step 7. Collect the two $\Gc$ terms.}
+\begin{equation}
+K\op\cdot\vtest^+-K\op\cdot\vtest^-=K\op\cdot(\vtest^+-\vtest^-) .
+\label{eq:collect}
+\end{equation}
+
+\step{Step 8. Use $\sig:\nabla\vtest=\sig:\eps(\vtest)$ and $\sig=\CC:\eps(\uu)$.}
+\begin{itemize}
+\item $\nabla\vtest=\eps(\vtest)+\text{(skew part)}$, and a symmetric $\sig$ contracted with a skew tensor gives zero.
+\end{itemize}
+
+\begin{resultbox}
+Find $\uu\in V$ such that, for every $\vtest\in V$,
+\begin{equation}
+\begin{aligned}
+&\underbrace{\int_{\Omega^+\cup\,\Omega^-}\big(\CC:\eps(\uu)\big):\eps(\vtest)\dO}_{\text{bulk: internal work}}
++\underbrace{\int_{\Gc}K\op\cdot(\vtest^+-\vtest^-)\dG}_{\text{interface: spring work}}\\[2pt]
+&\qquad=\underbrace{\int_{\Omega^+\cup\,\Omega^-}\bb\cdot\vtest\dO+\int_{\Gt}\tb\cdot\vtest\dG}_{\text{external work}},
+\end{aligned}
+\label{eq:weak}
+\end{equation}
+\begin{equation}
+V=\big\{\vtest:\ \vtest\in H^1(\Omega^+)\text{ and }\vtest\in H^1(\Omega^-)\text{ separately},\ \ \vtest(A)=\zero,\ \ \vtest(B)\cdot\ey=0\big\}.
+\label{eq:space}
+\end{equation}
+\end{resultbox}
+
+\begin{itemize}
+\item \textbf{When an edge term vanishes.} Only where (i) $\sig\nhat=\zero$ (free edge) or (ii) $\vtest=\zero$ ($\uu$ prescribed). $\Gt$ and $\Gc$ meet neither condition: $\Gt$ becomes the load, $\Gc$ the spring.
+\item \textbf{Loads.} $\bb$ and $\tb$ both end on the right-hand side as external work: $\bb$ through a volume integral, $\tb$ through an edge integral.
+\item \textbf{Broken space.} $V$ lets $\vtest$ jump across $\Gc$. Compared with ordinary elasticity, the spring term is the only new piece.
+\item \textbf{Limits.} $K\to\infty$ forces $\uu^+=\uu^-$: a perfectly bonded body, ordinary elasticity on the whole rectangle. $K=0$ (fully cracked): nothing holds $\Omega^+$, so its problem is solvable only if $\tb$ and $\bb$ on $\Omega^+$ balance, and then only up to a rigid motion.
+\item \textbf{Camanho.} For $d>0$, $K\to(1-d)K$ with $d$ set by the largest opening so far. The spring term becomes nonlinear in $\uu$, and MOOSE solves \eqref{eq:weak} with Newton, one load step at a time.
+\item \textbf{Remark for mathematicians.} A function in $H^1$ of a 2D domain has no point values, so $\vtest(A)$ and $\vtest(B)$ are not defined on $V$. The support conditions act on the finite element nodes, i.e.\ on $V_h\subset V$.
+\end{itemize}
+
+% ---------------------------------------------------------------- 8
+\section{Where the interface law comes from}
+\label{sec:interface}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}[x=1in,y=1in,font=\small]
+  \fill[StyleTintRed] (0,0) rectangle (2.4,0.5);
+  \draw[StyleRed,line width=1.2pt] (0,0) rectangle (2.4,0.5);
+  \foreach \x in {0.8,1.6} {
+    \draw[line width=0.8pt] (\x,0) -- (\x,0.08);
+    \draw[line width=0.8pt,decorate,decoration={zigzag,segment length=4pt,amplitude=2.5pt}] (\x,0.08) -- (\x,0.42);
+    \draw[line width=0.8pt] (\x,0.42) -- (\x,0.5);}
+  \foreach \x in {0.4,1.2,2.0} {
+    \draw[StyleGreen,-{Stealth[length=5pt]},line width=1pt] (\x,0.5) -- (\x,0.82);
+    \draw[StyleGreen,-{Stealth[length=5pt]},line width=1pt] (\x,0) -- (\x,-0.32);}
+  \node[anchor=west] at (2.5,0.78) {$\sig^+\nN$: from $\Omega^+$};
+  \node[anchor=west] at (2.5,-0.26) {$-\sig^-\nN$: from $\Omega^-$};
+  \draw[StyleGray,-{Stealth[length=5pt]},line width=0.8pt] (2.65,0.05) -- (2.65,0.45) node[right] {$\nN$};
+  \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]},line width=0.6pt] (-0.15,0) -- (-0.15,0.5);
+  \node[anchor=east] at (-0.18,0.25) {$h$};
+  \node[anchor=east] at (-0.45,0.5) {top face: $\uu^+$};
+  \node[anchor=east] at (-0.45,0.0) {bottom face: $\uu^-$};
+  \node[anchor=north] at (1.2,-0.4) {slice $S$ of $\Gc$: face area $A$, thickness $h\to0$};
+\end{tikzpicture}
+\captionof{figure}{Free body of a thin slice $S$ of the interface, drawn thick. The springs are the interface law; the green arrows are the tractions from the two blocks acting on $S$ (shown for an opening interface).}
+\label{fig:slice}
+\end{minipage}
+
+\step{Step 1. Force balance on the slice $S$.}
+\begin{itemize}
+\item Force from $\Omega^+$ on the top face (outward normal of $S$ there: $+\nN$): $\sig^+\nN\,A$.
+\item Force from $\Omega^-$ on the bottom face (outward normal of $S$ there: $-\nN$): $\sig^-(-\nN)\,A=-\sig^-\nN\,A$.
+\item The body force $\bb\,hA$ and the forces on the side faces (area proportional to $h$) vanish as $h\to0$.
+\end{itemize}
+\begin{equation}
+\sig^+\nN\,A-\sig^-\nN\,A=\zero\quad\Longrightarrow\quad\sig^+\nN=\sig^-\nN\equiv\bm t_c .
+\label{eq:slice}
+\end{equation}
+\begin{itemize}
+\item $\bm t_c$ is the one traction the interface carries. In 2D the area $A$ is a length times a unit thickness.
+\end{itemize}
+
+\step{Step 2. Constitutive law of the slice \citep[eq.~10]{camanho2001numerical}.}
+\begin{equation}
+\bm t_c=\bm D\bm\delta,\qquad \bm D=\mathrm{diag}(K_P,K_P,K_P)=K\bm I,\qquad \bm\delta=\uu^+-\uu^- .
+\label{eq:camanho10}
+\end{equation}
+\begin{itemize}
+\item \eqref{eq:slice} and \eqref{eq:camanho10} together give the interface law \eqref{eq:interface}: $\sig^-\nN=\sig^+\nN=K\op$.
+\item Camanho uses one stiffness $K=K_P$ in all three directions (normal and the two shear directions).
+\item In 2D, write $\bm\delta$ in the interface frame: $\bm\delta=\delta_{\mathrm n}\nN+\delta_{\mathrm t}\nT$, with the opening $\delta_{\mathrm n}=\bm\delta\cdot\nN$ and the sliding $\delta_{\mathrm t}=\bm\delta\cdot\nT$. Then \eqref{eq:camanho10} gives $\bm t_c=K\delta_{\mathrm n}\nN+K\delta_{\mathrm t}\nT$: the same $K$ for opening and sliding.
+\end{itemize}
+
+\step{Step 3. Sign check.}
+\begin{itemize}
+\item Let the interface open along $\nN$: $\uu^+-\uu^-=\delta_{\mathrm n}\nN$ with $\delta_{\mathrm n}>0$. The stretched springs pull the blocks together.
+\item On $\Omega^+$: $\sig^+\nhat=-\sig^+\nN=-K\delta_{\mathrm n}\nN$ points down, pulling $\Omega^+$ toward $\Omega^-$. Correct.
+\item On $\Omega^-$: $\sig^-\nhat=\sig^-\nN=+K\delta_{\mathrm n}\nN$ points up, pulling $\Omega^-$ toward $\Omega^+$. Correct.
+\end{itemize}
+
+\step{Step 4. What $K$ is \citep[eq.~12]{camanho2001numerical}.}
+\begin{itemize}
+\item Treat $S$ as a resin-rich layer of thickness $e_i$ and Young's modulus $E_3$.
+\item A normal opening $\delta_{\mathrm n}$ stretches it: strain $\delta_{\mathrm n}/e_i$, stress $E_3\,\delta_{\mathrm n}/e_i$.
+\item Setting the stress equal to $K\delta_{\mathrm n}$:
+\begin{equation}
+K=\frac{E_3}{e_i}.
+\label{eq:Kthin}
+\end{equation}
+\item Their eq.~(12) also lists the two shear stiffnesses, built from the shear moduli $G_{13}$ and $G_{23}$ of the layer.
+\item Values quoted on their p.~12: $10^7$ to $10^8$~N/mm$^3$. A thin layer ($e_i\to0$) gives $K\to\infty$: the perfect bond limit.
+\item Same idea as Poisson: a thin layer of conductivity $k_\ell$ and thickness $h$ gives the interface conductance $\kappa=k_\ell/h$.
+\item Softening (their eq.~11 and Fig.~13): $\bm t_c=(\bm I-\bm E)\bm D\bm\delta$, written with a scalar damage as $(1-d)K\bm\delta$ by \citet{camanho2003numerical}.
+\end{itemize}
+
+% ---------------------------------------------------------------- 9
+\section{Consistent units}
+
+\begin{itemize}
+\item From \eqref{eq:interface}: $\sig\nN$ [MPa] $=K\,[\,?\,]\times(\uu^+-\uu^-)$ [mm], so $K$ has units MPa/mm $=$ N/mm$^3$.
+\item $\bb$ also has units N/mm$^3$ (force per volume), while $K$ is force per area per mm of opening: same units, different meaning.
+\item Every term of \eqref{eq:weak} is work, N$\cdot$mm (Table~\ref{tab:units}). In 2D plane strain, read each integral per unit out-of-plane thickness.
+\end{itemize}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\captionof{table}{Unit check of the weak form \eqref{eq:weak} in the mm--N--MPa system.}
+\label{tab:units}
+\small
+\begin{tabular}{lll}
+\toprule
+\textbf{Term} & \textbf{Units of the factors} & \textbf{Result} \\
+\midrule
+$\int(\CC:\eps(\uu)):\eps(\vtest)\dO$ & MPa $\cdot$ 1 $\cdot$ 1 $\cdot$ mm$^3$ & N$\cdot$mm \\
+$\int K\op\cdot(\vtest^+-\vtest^-)\dG$ & N/mm$^3$ $\cdot$ mm $\cdot$ mm $\cdot$ mm$^2$ & N$\cdot$mm \\
+$\int\bb\cdot\vtest\dO$ & N/mm$^3$ $\cdot$ mm $\cdot$ mm$^3$ & N$\cdot$mm \\
+$\int\tb\cdot\vtest\dG$ & MPa $\cdot$ mm $\cdot$ mm$^2$ & N$\cdot$mm \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+% ---------------------------------------------------------------- 10
+\section{The same steps for Poisson}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\captionof{table}{Poisson and elasticity line by line. Only the type of unknown changes (scalar $u$, vector $\uu$).}
+\label{tab:poisson}
+\small
+\begin{tabular}{lll}
+\toprule
+ & \textbf{Poisson} & \textbf{Elasticity} \\
+\midrule
+PDE & $-\nabla\cdot(k\nabla u)=f$ & $-\nabla\cdot\sig=\bb$ \\
+Flux on a boundary & $k\nabla u\cdot\nhat$ & $\sig\nhat$ \\
+Product rule & $\nabla\cdot(v\,k\nabla u)=v\,\nabla\cdot(k\nabla u)+k\nabla u\cdot\nabla v$ & $\nabla\cdot(\sig\vtest)=(\nabla\cdot\sig)\cdot\vtest+\sig:\nabla\vtest$ \\
+Neumann data & $k\nabla u\cdot\nhat=g$ & $\sig\nhat=\tb$ \\
+Interface law & $k\nabla u^-\cdot\nN=k\nabla u^+\cdot\nN=\kappa(u^+-u^-)$ & $\sig^-\nN=\sig^+\nN=K\op$ \\
+Interface constant & $\kappa=k_\ell/h$ (thin layer) & $K=E_3/e_i$ (thin resin layer) \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+\begin{itemize}
+\item Poisson weak form, by the same Steps 1 to 8:
+\begin{equation}
+\int_{\Omega^+\cup\,\Omega^-}k\nabla u\cdot\nabla v\dO+\int_{\Gc}\kappa(u^+-u^-)(v^+-v^-)\dG
+=\int_{\Omega^+\cup\,\Omega^-}f\,v\dO+\int_{\Gt}g\,v\dG .
+\label{eq:poissonweak}
+\end{equation}
+\item Elasticity weak form: \eqref{eq:weak}. The two match term by term: bulk, interface, source, boundary load.
+\end{itemize}
+
+% ---------------------------------------------------------------- 11
+\section{Hand calculation: two Q4 elements and one interface}
+\label{sec:hand}
+
+\begin{itemize}
+\item The Poisson weak form \eqref{eq:poissonweak} on the smallest mesh with an interface: two unit squares, one above the other, with $\Gc$ between them.
+\item Each square keeps its own copy of the two nodes on $\Gc$, so the mesh has 8 nodes instead of 6 (Figure~\ref{fig:handmesh}, Table~\ref{tab:handnodes}).
+\end{itemize}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}[x=1in,y=1in,font=\small]
+  \fill[StyleTintBlue] (0,0) rectangle (1.5,1.5);
+  \fill[StyleTintOrange] (0,1.9) rectangle (1.5,3.4);
+  \draw[StyleDarkGray,line width=0.9pt] (0,0) rectangle (1.5,1.5);
+  \draw[StyleDarkGray,line width=0.9pt] (0,1.9) rectangle (1.5,3.4);
+  \draw[StyleRed,line width=2pt] (0,1.5) -- (1.5,1.5);
+  \draw[StyleRed,line width=2pt] (0,1.9) -- (1.5,1.9);
+  \node at (0.75,0.75) {$\Omega^-$};
+  \node at (0.75,2.65) {$\Omega^+$};
+  % duplicate pairs
+  \draw[StyleGray,dashed,line width=0.7pt] (0,1.5) -- (0,1.9);
+  \draw[StyleGray,dashed,line width=0.7pt] (1.5,1.5) -- (1.5,1.9);
+  % 2 x 2 Gauss points in each square
+  \foreach \yo in {0,1.9} \foreach \gx in {0.317,1.183} \foreach \gy in {0.317,1.183}
+    \node[StyleDarkGray,font=\footnotesize,inner sep=0pt] at (\gx,\yo+\gy) {$\times$};
+  \node[font=\scriptsize,anchor=south west] at (0.33,0.33) {$G_1$};
+  \node[font=\scriptsize,anchor=south west] at (1.196,0.33) {$G_2$};
+  \node[font=\scriptsize,anchor=south west] at (0.33,1.196) {$G_3$};
+  \node[font=\scriptsize,anchor=south west] at (1.196,1.196) {$G_4$};
+  % 2 Gauss points on the interface, on both faces
+  \foreach \gx in {0.317,1.183} {\fill[StyleRed] (\gx,1.5) circle (0.032); \fill[StyleRed] (\gx,1.9) circle (0.032);}
+  \node[StyleRed,font=\scriptsize] at (0.317,1.7) {$x=p$};
+  \node[StyleRed,font=\scriptsize] at (1.183,1.7) {$x=q$};
+  % nodes
+  \foreach \P/\lab/\anc in {(0,0)/1/south east,(1.5,0)/2/south west,(0,1.5)/3/east,(1.5,1.5)/4/west,
+                           (0,1.9)/5/east,(1.5,1.9)/6/west,(0,3.4)/7/east,(1.5,3.4)/8/west}
+    {\fill \P circle (0.035); \node[anchor=\anc,font=\small\bfseries] at \P {\lab};}
+  % bottom: u = 0
+  \draw[StyleDarkGray,line width=1pt] (-0.1,0) -- (1.6,0);
+  \foreach \h in {-0.03,0.07,...,1.6} \draw[StyleDarkGray,line width=0.5pt] (\h,0) -- ++(-0.07,-0.08);
+  \node[anchor=north] at (0.75,-0.1) {$u=0$ on $\Gb$};
+  % top: Neumann data
+  \foreach \x in {0.25,0.75,1.25} \draw[StyleGreen,-{Stealth[length=5pt]},line width=1pt] (\x,3.4) -- (\x,3.68);
+  \node[StyleGreen,anchor=south] at (0.75,3.7) {$k\nabla u\cdot\nhat=g=1$ on $\Gt$};
+  % labels and data
+  \node[StyleRed,anchor=west] at (1.72,1.7) {$\Gc$, drawn opened};
+  \node[anchor=west,align=left] at (2.0,0.75) {$k=1,\ \ \kappa=2,\ \ f=0$\\[2pt] $k\nabla u\cdot\nhat=0$ on the sides};
+\end{tikzpicture}
+\captionof{figure}{The two squares $\Omega^-=[0,1]\times[0,1]$ and $\Omega^+=[0,1]\times[1,2]$, drawn pulled apart along $\Gc$ ($y=1$). Nodes 3 and 5 are the same point $(0,1)$, nodes 4 and 6 the same point $(1,1)$ (dashed). $\times$: the $2\times2$ Gauss points of a square; red dots: the 2 Gauss points of $\Gc$.}
+\label{fig:handmesh}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\captionof{table}{The 8 nodes. Each node belongs to one square only.}
+\label{tab:handnodes}
+\small
+\begin{tabular}{cccl}
+\toprule
+\textbf{Node} & \textbf{Point} & \textbf{Square} & \textbf{Note} \\
+\midrule
+1 & $(0,0)$ & $\Omega^-$ & on $\Gb$ \\
+2 & $(1,0)$ & $\Omega^-$ & on $\Gb$ \\
+3 & $(0,1)$ & $\Omega^-$ & lower copy of $(0,1)$ \\
+4 & $(1,1)$ & $\Omega^-$ & lower copy of $(1,1)$ \\
+5 & $(0,1)$ & $\Omega^+$ & upper copy of $(0,1)$ \\
+6 & $(1,1)$ & $\Omega^+$ & upper copy of $(1,1)$ \\
+7 & $(0,2)$ & $\Omega^+$ & on $\Gt$ \\
+8 & $(1,2)$ & $\Omega^+$ & on $\Gt$ \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+\step{Step 0. The weak form with these data.}
+\begin{itemize}
+\item Put $k=1$, $\kappa=2$, $f=0$, $g=1$ into \eqref{eq:poissonweak}. The test functions vanish on $\Gb$, where $u=0$ is prescribed.
+\end{itemize}
+\begin{equation}
+\underbrace{\int_{\Omega^+\cup\,\Omega^-}\nabla u\cdot\nabla v\dO}_{\text{1st term: bulk}}
++\underbrace{\int_{\Gc}2\,(u^+-u^-)(v^+-v^-)\dG}_{\text{2nd term: interface}}
+=\underbrace{\int_{\Gt}1\cdot v\dG}_{\text{load}} .
+\label{eq:hand0}
+\end{equation}
+
+\step{Step 1. Basis functions: products of 1D hats (Lecture 3), one square each.}
+\begin{align}
+\Omega^-:&\quad \varphi_1=(1-x)(1-y),\quad \varphi_2=x(1-y),\quad \varphi_3=(1-x)\,y,\quad \varphi_4=x\,y, \label{eq:handbasism}\\
+\Omega^+:&\quad \varphi_5=(1-x)(2-y),\quad \varphi_6=x(2-y),\quad \varphi_7=(1-x)(y-1),\quad \varphi_8=x(y-1). \label{eq:handbasisp}
+\end{align}
+\begin{itemize}
+\item Each $\varphi_i$ is 1 at its own node, 0 at the other three nodes of its square, and 0 in the other square.
+\item $\varphi_3$ and $\varphi_5$ both equal 1 at the point $(0,1)$, on opposite sides of $\Gc$. A bonded mesh would have the single function $\varphi_3+\varphi_5$ there.
+\item $\varphi_5,\dots,\varphi_8$ are $\varphi_1,\dots,\varphi_4$ moved up by 1: $\varphi_5(x,y)=\varphi_1(x,y-1)$, and so on.
+\end{itemize}
+
+\step{Step 2. From \eqref{eq:hand0} to $A\bm\xi=\bm b$ (Lecture 13).}
+\begin{itemize}
+\item Insert $u_h=\sum_{j=1}^{8}\xi_j\varphi_j$ and $v=\varphi_i$ into \eqref{eq:hand0}, with the jump $[\varphi]=\varphi^+-\varphi^-$ across $\Gc$:
+\end{itemize}
+\begin{equation}
+\sum_{j=1}^{8}\xi_j\Big[\underbrace{\int_{\Omega^+\cup\,\Omega^-}\nabla\varphi_j\cdot\nabla\varphi_i\dO}_{A^{\mathrm{bulk}}_{ij}}
++\underbrace{\int_{\Gc}\kappa\,[\varphi_j][\varphi_i]\dG}_{A^{\mathrm{c}}_{ij}}\Big]
+=\underbrace{\int_{\Gt}g\,\varphi_i\dG}_{b_i},\qquad i=1,\dots,8 .
+\label{eq:hand2}
+\end{equation}
+\begin{itemize}
+\item So $A=A^{\mathrm{bulk}}+A^{\mathrm{c}}$: an $8\times8$ matrix, one row and one column per node.
+\end{itemize}
+
+\step{Step 3. Gauss rule.}
+\begin{outsidebox}{Gauss quadrature}
+The lectures integrate with the trapezoidal rule (Lecture 4). The 2-point Gauss rule on $[0,1]$ is
+\[
+\int_0^1F\,\mathrm{d}x\approx\tfrac12F(p)+\tfrac12F(q),\qquad p=\tfrac{3-\sqrt3}{6}=0.2113,\quad q=\tfrac{3+\sqrt3}{6}=0.7887,
+\]
+with $p+q=1$, $pq=\tfrac16$, $p^2+q^2=(p+q)^2-2pq=\tfrac23$. It is exact for $F=1,x,x^2,x^3$:
+$\tfrac12(1+1)=1$, $\tfrac12(p+q)=\tfrac12$, $\tfrac12(p^2+q^2)=\tfrac13$, $\tfrac12(p^3+q^3)=\tfrac12(p+q)(p^2-pq+q^2)=\tfrac12\big(\tfrac23-\tfrac16\big)=\tfrac14$.
+On a unit square the rule is applied in $x$ and in $y$: the four points $G_1=(p,p)$, $G_2=(q,p)$, $G_3=(p,q)$, $G_4=(q,q)$ with weight $\tfrac12\cdot\tfrac12=\tfrac14$ each. Every integrand below is at most quadratic in $x$ and in $y$, so every Gauss sum below is exact.
+\end{outsidebox}
+
+\step{Step 4. 1st term (bulk), square $\Omega^-$.}
+\begin{itemize}
+\item Gradients of \eqref{eq:handbasism}:
+\end{itemize}
+\begin{equation}
+\nabla\varphi_1=\big(-(1-y),\,-(1-x)\big),\quad
+\nabla\varphi_2=\big(1-y,\,-x\big),\quad
+\nabla\varphi_3=\big(-y,\,1-x\big),\quad
+\nabla\varphi_4=\big(y,\,x\big).
+\label{eq:handgrad}
+\end{equation}
+\begin{itemize}
+\item Their values at the four Gauss points are in Table~\ref{tab:handgrad}.
+\end{itemize}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\captionof{table}{$\nabla\varphi_i$ from \eqref{eq:handgrad} at the Gauss points of $\Omega^-$ ($p=0.2113$, $q=0.7887$).}
+\label{tab:handgrad}
+\small
+\input{q4_grad_table_v1}
+\end{minipage}
+
+\begin{itemize}
+\item Element matrix by the Gauss rule, with $k=1$:
+\end{itemize}
+\begin{equation}
+k^e_{ij}=\int_{\Omega^-}\nabla\varphi_i\cdot\nabla\varphi_j\dO\approx\tfrac14\sum_{g=1}^{4}\nabla\varphi_i(G_g)\cdot\nabla\varphi_j(G_g).
+\label{eq:handke}
+\end{equation}
+\begin{itemize}
+\item Example, $k^e_{11}$ from the first row of Table~\ref{tab:handgrad}:
+\begin{equation}
+\begin{aligned}
+k^e_{11}&\approx\tfrac14\big[\underbrace{2(0.7887)^2}_{G_1}+\underbrace{(0.7887)^2+(0.2113)^2}_{G_2}+\underbrace{(0.2113)^2+(0.7887)^2}_{G_3}+\underbrace{2(0.2113)^2}_{G_4}\big]\\
+&=\tfrac14\,[1.2440+0.6667+0.6667+0.0893]=\tfrac14\,(2.6667)=0.6667 .
+\end{aligned}
+\label{eq:handk11}
+\end{equation}
+\item All 10 distinct entries the same way ($k^e$ is symmetric):
+\end{itemize}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\captionof{table}{$\nabla\varphi_i\cdot\nabla\varphi_j$ at each Gauss point, their sum, and $k^e_{ij}$ by \eqref{eq:handke}.}
+\label{tab:handke}
+\small
+\input{q4_ke_table_v1}
+\end{minipage}
+
+\begin{equation}
+k^e=\frac16\begin{bmatrix}\MatKeSix\end{bmatrix}\quad\text{(rows and columns: local nodes 1, 2, 3, 4).}
+\label{eq:handkemat}
+\end{equation}
+\begin{itemize}
+\item Square $\Omega^+$: its functions are those of $\Omega^-$ moved up by 1 (Step 1), so their gradients at the moved Gauss points are the same numbers. Its element matrix is the same $k^e$, now on the nodes 5, 6, 7, 8.
+\end{itemize}
+
+\step{Step 5. 2nd term (interface): from the integral to the nodal values.}
+\begin{itemize}
+\item On $\Gc$: $y=1$, $0\le x\le1$, $\mathrm{d}\Gamma=\mathrm{d}x$. Put $y=1$ into \eqref{eq:handbasism} and \eqref{eq:handbasisp}:
+from below $\varphi_3=1-x$, $\varphi_4=x$, $\varphi_1=\varphi_2=0$; from above $\varphi_5=1-x$, $\varphi_6=x$, $\varphi_7=\varphi_8=0$.
+\item A function of $\Omega^-$ has $\varphi^+=0$ on $\Gc$; a function of $\Omega^+$ has $\varphi^-=0$. So the jumps are
+\end{itemize}
+\begin{equation}
+[\varphi_3]=-(1-x),\quad[\varphi_4]=-x,\quad[\varphi_5]=1-x,\quad[\varphi_6]=x,\qquad[\varphi_1]=[\varphi_2]=[\varphi_7]=[\varphi_8]=0 .
+\label{eq:handjumps}
+\end{equation}
+\begin{itemize}
+\item Only nodes 3, 4, 5, 6 touch $\Gc$, so $A^{\mathrm c}$ is zero outside rows and columns 3 to 6. Collect the four jumps in $\bm j(x)$ and the four unknowns in $\bm\xi_{\mathrm c}$:
+\end{itemize}
+\begin{equation}
+\bm j(x)=\begin{bmatrix}-(1-x)\\-x\\1-x\\x\end{bmatrix},\qquad
+\bm\xi_{\mathrm c}=\begin{bmatrix}\xi_3\\\xi_4\\\xi_5\\\xi_6\end{bmatrix},
+\label{eq:handjvec}
+\end{equation}
+\begin{equation}
+[u_h]=\sum_{j}\xi_j[\varphi_j]=\bm j(x)^{\top}\bm\xi_{\mathrm c}=\underbrace{(\xi_5-\xi_3)}_{\text{opening at }x=0}(1-x)+\underbrace{(\xi_6-\xi_4)}_{\text{opening at }x=1}x .
+\label{eq:handjump}
+\end{equation}
+\begin{itemize}
+\item The 2nd term with $u_h$ and $v=\varphi_i$, $i=3,\dots,6$, is row $i$ of
+\end{itemize}
+\begin{equation}
+\begin{aligned}
+\int_{\Gc}\kappa\,[u_h]\,\bm j(x)\dG&=\underbrace{\Big(\int_0^1\kappa\,\bm j(x)\,\bm j(x)^{\top}\mathrm{d}x\Big)}_{k^{\mathrm c}\ (4\times4)}\bm\xi_{\mathrm c}\\
+&\approx\kappa\Big[\tfrac12\,\bm j(p)\bm j(p)^{\top}+\tfrac12\,\bm j(q)\bm j(q)^{\top}\Big]\bm\xi_{\mathrm c}.
+\end{aligned}
+\label{eq:handkc}
+\end{equation}
+\begin{itemize}
+\item $\bm j$ at the two Gauss points of $\Gc$, from \eqref{eq:handjvec} with $1-p=q$:
+\end{itemize}
+\begin{equation}
+\bm j(p)=\begin{bmatrix}-q\\-p\\q\\p\end{bmatrix}=\begin{bmatrix}\VecJp\end{bmatrix},\qquad
+\bm j(q)=\begin{bmatrix}-p\\-q\\p\\q\end{bmatrix}=\begin{bmatrix}\VecJq\end{bmatrix}.
+\label{eq:handjpq}
+\end{equation}
+\begin{itemize}
+\item The two outer products, entry $(a,b)$ = entry $a$ of $\bm j$ times entry $b$ of $\bm j$ ($q^2=0.6220$, $pq=0.1667$, $p^2=0.0447$):
+\end{itemize}
+\begin{equation}
+\bm j(p)\bm j(p)^{\top}=\begin{bmatrix}\MatOuterP\end{bmatrix},
+\label{eq:handouter}
+\end{equation}
+\begin{equation}
+\bm j(q)\bm j(q)^{\top}=\begin{bmatrix}\MatOuterQ\end{bmatrix}.
+\label{eq:handouterq}
+\end{equation}
+\begin{itemize}
+\item The weights: $\kappa\cdot\tfrac12=2\cdot\tfrac12=1$. So $k^{\mathrm c}$ is the plain sum of \eqref{eq:handouter} and \eqref{eq:handouterq}:
+\end{itemize}
+\begin{equation}
+k^{\mathrm c}=\begin{bmatrix}\MatOuterSum\end{bmatrix}=\frac13\begin{bmatrix}\MatKcThree\end{bmatrix}.
+\label{eq:handkcmat}
+\end{equation}
+\begin{itemize}
+\item Rows and columns of $k^{\mathrm c}$: nodes 3, 4, 5, 6.
+\item Rows 5 and 3 of $k^{\mathrm c}\bm\xi_{\mathrm c}$: what the 2nd term puts into the equations of node 5 and of node 3:
+\end{itemize}
+\begin{align}
+v=\varphi_5:&\quad \int_{\Gc}\kappa[u_h][\varphi_5]\dG=\tfrac13\big(-2\xi_3-\xi_4+2\xi_5+\xi_6\big)=\tfrac23(\xi_5-\xi_3)+\tfrac13(\xi_6-\xi_4), \label{eq:handrow5}\\
+v=\varphi_3:&\quad \int_{\Gc}\kappa[u_h][\varphi_3]\dG=\tfrac13\big(2\xi_3+\xi_4-2\xi_5-\xi_6\big)=-\Big[\tfrac23(\xi_5-\xi_3)+\tfrac13(\xi_6-\xi_4)\Big]. \label{eq:handrow3}
+\end{align}
+\begin{itemize}
+\item Equal and opposite: the interface pushes into $\Omega^+$ at node 5 what it takes out of $\Omega^-$ at node 3. Both vanish when $\xi_5=\xi_3$ and $\xi_6=\xi_4$, i.e.\ when $\Gc$ does not open.
+\end{itemize}
+
+\step{Step 6. Load $\bm b$.}
+\begin{itemize}
+\item On $\Gt$: $y=2$, so \eqref{eq:handbasisp} gives $\varphi_7=1-x$, $\varphi_8=x$, and every other $\varphi_i$ is 0 there. With $g=1$ and the Gauss rule:
+\end{itemize}
+\begin{equation}
+\begin{aligned}
+b_7&=\int_0^1(1-x)\,\mathrm{d}x\approx\tfrac12(1-p)+\tfrac12(1-q)=\tfrac12(0.7887+0.2113)=0.5,\\
+b_8&=\int_0^1x\,\mathrm{d}x\approx\tfrac12(p+q)=\tfrac12(0.2113+0.7887)=0.5,\qquad b_1=\dots=b_6=0 .
+\end{aligned}
+\label{eq:handb}
+\end{equation}
+
+\step{Step 7. Assembly: where the 8 nodes go in $A$.}
+\begin{itemize}
+\item $\Omega^-$: rows and columns 1 to 4 of $k^e$ go to global 1, 2, 3, 4. $\Omega^+$: they go to global 5, 6, 7, 8. $k^{\mathrm c}$: its rows and columns go to global 3, 4, 5, 6.
+\end{itemize}
+\begin{equation}
+6A^{\mathrm{bulk}}=\begin{bmatrix}\MatAbulkSix\end{bmatrix},\qquad
+6A^{\mathrm{c}}=\begin{bmatrix}\MatAcSix\end{bmatrix}.
+\label{eq:handAparts}
+\end{equation}
+\begin{itemize}
+\item The two $k^e$ blocks do not overlap: no node belongs to both squares. $\Omega^-$ and $\Omega^+$ talk to each other only through $A^{\mathrm c}$.
+\end{itemize}
+
+\noindent\begin{minipage}{\linewidth}\centering
+\captionof{table}{$6A=6A^{\mathrm{bulk}}+6A^{\mathrm c}$ entry by entry. Blue: $\Omega^-$ only; orange: $\Omega^+$ only; red: interface only; purple: bulk $+$ interface.}
+\label{tab:handA}
+\small
+\input{q4_A_table_v1}
+\end{minipage}
+
+\begin{equation}
+6A=\begin{bmatrix}\MatASix\end{bmatrix},\qquad \bm b=\big(0,0,0,0,0,0,\tfrac12,\tfrac12\big)^{\top}.
+\label{eq:handA}
+\end{equation}
+\begin{itemize}
+\item Each row of $A$ sums to 0: a constant $u_h$ has no gradient and no jump. $A$ is singular until the Dirichlet condition enters.
+\end{itemize}
+
+\step{Step 8. Dirichlet condition $u=0$ on $\Gb$.}
+\begin{itemize}
+\item Nodes 1 and 2 lie on $\Gb$: $\xi_1=\xi_2=0$, and $\varphi_1$, $\varphi_2$ are not test functions. Drop rows 1, 2; columns 1, 2 multiply $\xi_1=\xi_2=0$ and drop too. Multiply by 6:
+\end{itemize}
+\begin{equation}
+\begin{bmatrix}\MatAredSix\end{bmatrix}
+\begin{bmatrix}\xi_3\\\xi_4\\\xi_5\\\xi_6\\\xi_7\\\xi_8\end{bmatrix}
+=\begin{bmatrix}0\\0\\0\\0\\3\\3\end{bmatrix}.
+\label{eq:handred}
+\end{equation}
+
+\step{Step 9. Solve \eqref{eq:handred}.}
+\begin{itemize}
+\item Add and subtract the row pairs (3,4), (5,6), (7,8). Write $s_1=\xi_3+\xi_4$, $s_2=\xi_5+\xi_6$, $s_3=\xi_7+\xi_8$ and $d_1=\xi_3-\xi_4$, $d_2=\xi_5-\xi_6$, $d_3=\xi_7-\xi_8$.
+\end{itemize}
+\begin{align}
+\text{differences:}&\quad 7d_1-2d_2=0,\qquad -2d_1+7d_2+d_3=0,\qquad d_2+5d_3=0, \label{eq:handdiff}\\
+\text{sums:}&\quad 9s_1-6s_2=0,\qquad -6s_1+9s_2-3s_3=0,\qquad -3s_2+3s_3=6. \label{eq:handsum}
+\end{align}
+\begin{itemize}
+\item \eqref{eq:handdiff} has determinant $7(7\cdot5-1\cdot1)-(-2)(-2\cdot5-1\cdot0)=238-20=218\ne0$ and zero right-hand side, so $d_1=d_2=d_3=0$.
+\item \eqref{eq:handsum}: the first gives $s_2=\tfrac32s_1$, the third $s_3=s_2+2=\tfrac32s_1+2$. Into the second: $-6s_1+\tfrac{27}{2}s_1-\tfrac92s_1-6=3s_1-6=0$, so $s_1=2$, $s_2=3$, $s_3=5$.
+\end{itemize}
+\begin{resultbox}
+\vspace{-6pt}
+\begin{equation}
+\xi_3=\xi_4=1,\qquad \xi_5=\xi_6=1.5,\qquad \xi_7=\xi_8=2.5 .
+\label{eq:handsol}
+\end{equation}
+\end{resultbox}
+
+\step{Step 10. Checks.}
+\begin{itemize}
+\item Row 7 of \eqref{eq:handred}: $-1(1.5)-2(1.5)+4(2.5)-1(2.5)=-4.5+10-2.5=3$. Row 5: $-4(1)-2(1)+8(1.5)+1(1.5)-1(2.5)-2(2.5)=-6+13.5-7.5=0$. Row 3: $8(1)+1(1)-4(1.5)-2(1.5)=9-9=0$.
+\item Opening: $\xi_5-\xi_3=\xi_6-\xi_4=0.5=g/\kappa$.
+\item Nodal values of the 2nd term, from \eqref{eq:handrow5}: $\tfrac23(0.5)+\tfrac13(0.5)=0.5$ at node 5 and at node 6, $-0.5$ at nodes 3 and 4. Total into $\Omega^+$: $0.5+0.5=1=\kappa\cdot0.5\cdot|\Gc|$, the same as the load $b_7+b_8=1$: what enters at the top crosses $\Gc$.
+\item Exact solution: $u=y$ in $\Omega^-$ and $u=y+\tfrac12$ in $\Omega^+$. In the strong form: $-\nabla\cdot(\nabla u)=0$; $u=0$ at $y=0$; $\partial u/\partial y=1=g$ at $y=2$; $\partial u/\partial x=0$ on the sides; on $\Gc$, $\nabla u^-\cdot\nN=1=\kappa(u^+-u^-)=2\cdot\tfrac12$. Its nodal values are \eqref{eq:handsol}. This $u$ is in $V_h$ ($u=\varphi_3+\varphi_4$ in $\Omega^-$, $u=1.5(\varphi_5+\varphi_6)+2.5(\varphi_7+\varphi_8)$ in $\Omega^+$), so C\'ea's lemma (Lecture 13) gives $u_h=u$.
+\end{itemize}
+
+\step{Step 11. Bonded limit: 8 nodes back to 6.}
+\begin{itemize}
+\item Rows 3 and 5 of $A^{\mathrm c}$ are opposite, by \eqref{eq:handrow5} and \eqref{eq:handrow3}. So in row 3 $+$ row 5 of \eqref{eq:handA} the interface entries cancel and only the bulk is left:
+\end{itemize}
+\begin{equation}
+6\,(\text{row }3+\text{row }5)=\big(-1,\,-2,\,\underbrace{8-4}_{\text{col }3},\,\underbrace{1-2}_{\text{col }4},\,\underbrace{-4+8}_{\text{col }5},\,\underbrace{-2+1}_{\text{col }6},\,-1,\,-2\big)=(-1,\,-2,\,4,\,-1,\,4,\,-1,\,-1,\,-2).
+\label{eq:handrowsum}
+\end{equation}
+\begin{itemize}
+\item Glue each pair, $\xi_5=\xi_3$ and $\xi_6=\xi_4$: column 5 adds to column 3 and column 6 adds to column 4:
+\end{itemize}
+\begin{equation}
+\big(-1,\,-2,\,\underbrace{4+4}_{\text{cols }3,5},\,\underbrace{-1-1}_{\text{cols }4,6},\,-1,\,-2\big)=(-1,\,-2,\,8,\,-2,\,-1,\,-2).
+\label{eq:handglue}
+\end{equation}
+\begin{itemize}
+\item This is the row of node $(0,1)$ in the bonded 6-node mesh, where the two $k^e$ blocks overlap on the shared nodes $(0,1)$ and $(1,1)$:
+\end{itemize}
+\begin{equation}
+6A_{\text{bonded}}=\begin{bmatrix}\MatSixNode\end{bmatrix}\quad\text{(nodes } 1,\,2,\,(0,1),\,(1,1),\,7,\,8\text{)}.
+\label{eq:handbonded}
+\end{equation}
+\begin{itemize}
+\item So the 8-node system is the 6-node system with each shared node split in two. The 2nd term is the only link between the two copies, and it costs nothing when the copies move together.
+\end{itemize}
+
+\bibliography{references}
+
+\end{document}
