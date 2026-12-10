@@ -1,0 +1,127 @@
+% =============================================================================
+% fig_model_sketch_v4.tex
+% Purpose : Example 4 slide figure 2. The 2D model: a shale block with an inclined
+%           natural fracture Gamma_c (theta = 45 deg drawn to scale), the finite
+%           element idea on Gamma_c (nodes doubled, cohesive springs), and the
+%           block shapes of the theta sweep (heights from the thesis meshes).
+% Tool    : LaTeX + TikZ (standalone), Academic_Style_Kit fonts and palette
+% Size    : slide box "full", 12.0 x 5.9 in (bounding box + 2 pt border), 18 pt text
+% Inputs  : none. Geometry: W = 100 mm; H = 100, 100, 150, 200, 500 mm for
+%           theta = 15, 30, 45, 60, 75 deg (Mollah 2026, thesis Ch. 4 meshes);
+%           Gamma_c: z = H/2 + (x - W/2) tan(theta).
+% Change vs v3: Gamma_c label moved above the line end, off the zoom line
+% (v3 vs v2: zoom window moved up Gamma_c, clear of the theta arc)
+% (v2 vs v1: zoom window drawn in a shifted+rotated scope (it sat off Gamma_c);
+%               interface equations moved under the zoom panel (were clipped))
+% Outputs : fig_model_sketch_v4.pdf ; PNG: pdftoppm -r 300 -png -singlefile
+% =============================================================================
+\documentclass[border=2pt]{standalone}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage{bm}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,decorations.pathmorphing}
+\definecolor{StyleBlue}{HTML}{1565C0}
+\definecolor{StyleOrange}{HTML}{E65100}
+\definecolor{StyleRed}{HTML}{B71C1C}
+\definecolor{StyleGreen}{HTML}{2E7D32}
+\definecolor{StylePurple}{HTML}{7B1FA2}
+\definecolor{StyleDarkGray}{HTML}{424242}
+\definecolor{StyleGray}{HTML}{9E9E9E}
+\definecolor{StyleLightGray}{HTML}{E0E0E0}
+\definecolor{StyleTintBlue}{HTML}{E3F2FD}
+\definecolor{StyleTintOrange}{HTML}{FFF3E0}
+\definecolor{StyleTintRed}{HTML}{FFEBEE}
+\definecolor{StyleTintGray}{HTML}{F5F5F5}
+\newcommand{\jump}[1]{[\![#1]\!]}
+
+\begin{document}
+\fontsize{18}{22}\selectfont
+\begin{tikzpicture}[x=1in,y=1in,
+    arr/.style={-{Stealth[length=7pt,width=6pt]},line width=1.6pt},
+    dim/.style={StyleDarkGray,line width=0.9pt,{Stealth[length=6pt]}-{Stealth[length=6pt]}},
+    zoom/.style={StyleGray,dashed,line width=0.9pt},
+    spring/.style={StyleRed,line width=1.1pt,decorate,
+                   decoration={zigzag,amplitude=2.2pt,segment length=4.5pt}}]
+  \useasboundingbox (0,0) rectangle (11.944,5.844);
+
+  % ------------------------------------------------ (a) model, theta = 45 deg, to scale
+  % 0.03 in per mm: W = 100 mm -> 3.0 in, H = 150 mm -> 4.5 in
+  \def\xa{1.25}\def\ya{0.80}\def\W{3.0}\def\H{4.5}
+  \coordinate (C) at (\xa+\W/2,\ya+\H/2);
+  \fill[StyleTintBlue]   (\xa,\ya) -- (\xa+\W,\ya) -- (\xa+\W,\ya+\H/2+\W/2) -- (\xa,\ya+\H/2-\W/2) -- cycle;
+  \fill[StyleTintOrange] (\xa,\ya+\H/2-\W/2) -- (\xa+\W,\ya+\H/2+\W/2) -- (\xa+\W,\ya+\H) -- (\xa,\ya+\H) -- cycle;
+  \draw[StyleDarkGray,line width=0.9pt] (\xa,\ya) rectangle (\xa+\W,\ya+\H);
+  \draw[StyleRed,line width=3.0pt] (\xa,\ya+\H/2-\W/2) -- (\xa+\W,\ya+\H/2+\W/2);
+  \node[font=\fontsize{20}{24}\selectfont] at (\xa+2.15,\ya+0.95) {$\Omega_1$};
+  \node[font=\fontsize{20}{24}\selectfont] at (\xa+0.80,\ya+3.65) {$\Omega_2$};
+  \node[StyleRed,font=\fontsize{20}{24}\selectfont,anchor=south east] at (\xa+\W-0.04,\ya+\H/2+\W/2+0.06) {$\Gamma_c$};
+  % angle theta
+  \draw[StyleDarkGray,dashed,line width=0.8pt] (C) -- ++(1.05,0);
+  \draw[StyleDarkGray,line width=1.0pt] ($(C)+(0.75,0)$) arc[start angle=0,end angle=45,radius=0.75];
+  \node at ($(C)+(0.98,0.38)$) {$\theta$};
+  % local axes on Gamma_c
+  \coordinate (P) at ($(C)+(-0.75,-0.75)$);
+  \draw[arr,StyleDarkGray] (P) -- ++(0.42,0.42) node[anchor=north west,inner sep=1pt] {$\bm{t}$};
+  \draw[arr,StyleDarkGray] (P) -- ++(-0.42,0.42) node[anchor=south east,inner sep=1pt] {$\bm{n}$};
+  % dimensions
+  \draw[dim] (\xa,\ya-0.38) -- (\xa+\W,\ya-0.38) node[midway,fill=white,inner sep=2pt] {$W=100$ mm};
+  \draw[dim] (\xa-0.38,\ya) -- (\xa-0.38,\ya+\H) node[midway,fill=white,inner sep=2pt,rotate=90] {$H=150$ mm};
+  % axes
+  \draw[arr,line width=1.1pt] (0.15,0.20) -- (0.65,0.20) node[anchor=west,inner sep=1pt] {$x$};
+  \draw[arr,line width=1.1pt] (0.15,0.20) -- (0.15,0.70) node[anchor=south,inner sep=1pt] {$z$};
+  % zoom window on Gamma_c (centered on the line, rotated with it)
+  \coordinate (Z) at ($(C)+(0.98,0.98)$);
+  \begin{scope}[shift={(Z)},rotate=45]
+    \draw[StyleDarkGray,line width=1.0pt] (-0.38,-0.16) rectangle (0.38,0.16);
+    \coordinate (Ztop) at (0.38,0.16);
+    \coordinate (Zbot) at (0.38,-0.16);
+  \end{scope}
+
+  % ------------------------------------------------ (b) finite elements on Gamma_c
+  \def\xb{6.45}\def\yb{3.35}\def\ew{0.85}\def\eh{0.62}\def\gap{0.34}
+  \draw[zoom] (Ztop) -- (\xb,\yb+2*\eh+\gap);
+  \draw[zoom] (Zbot) -- (\xb,\yb);
+  \foreach \i in {0,...,4} {
+    \fill[StyleTintBlue]   (\xb+\i*\ew,\yb) rectangle ++(\ew,\eh);
+    \fill[StyleTintOrange] (\xb+\i*\ew,\yb+\eh+\gap) rectangle ++(\ew,\eh);
+    \draw[StyleDarkGray,line width=0.8pt] (\xb+\i*\ew,\yb) rectangle ++(\ew,\eh);
+    \draw[StyleDarkGray,line width=0.8pt] (\xb+\i*\ew,\yb+\eh+\gap) rectangle ++(\ew,\eh);
+  }
+  \foreach \i in {0,...,5} {
+    \draw[spring] (\xb+\i*\ew,\yb+\eh) -- (\xb+\i*\ew,\yb+\eh+\gap);
+    \fill[StyleDarkGray] (\xb+\i*\ew,\yb+\eh) circle[radius=2.6pt];
+    \fill[StyleDarkGray] (\xb+\i*\ew,\yb+\eh+\gap) circle[radius=2.6pt];
+  }
+  \node[anchor=east] at (\xb-0.08,\yb+\eh/2) {$\Omega_1$};
+  \node[anchor=east] at (\xb-0.08,\yb+1.5*\eh+\gap) {$\Omega_2$};
+  \node[anchor=north] at (\xb+2.5*\ew,\yb-0.06)
+    {$\jump{\bm{u}}=\bm{u}^{+}-\bm{u}^{-},\qquad \bm{t}=(1-d)\,K\jump{\bm{u}}$};
+  \node[anchor=south,StyleDarkGray] at (\xb+2.5*\ew,\yb+2*\eh+\gap+0.04) {nodes doubled on $\Gamma_c$ (gap exaggerated)};
+
+  % ------------------------------------------------ (c) theta sweep shapes
+  % 0.0055 in per mm: W -> 0.55 in; H = 100,100,150,200 mm; 500 mm drawn with a break
+  \def\yc{0.62}\def\w{0.55}
+  \foreach \k/\th/\h in {0/15/0.55, 1/30/0.55, 2/45/0.825, 3/60/1.10} {
+    \pgfmathsetmacro{\xx}{6.15+\k*1.15}
+    \fill[StyleTintGray] (\xx,\yc) rectangle ++(\w,\h);
+    \draw[StyleDarkGray,line width=0.8pt] (\xx,\yc) rectangle ++(\w,\h);
+    \draw[StyleRed,line width=1.8pt] (\xx,{\yc+\h/2-\w/2*tan(\th)}) -- (\xx+\w,{\yc+\h/2+\w/2*tan(\th)});
+    \node[anchor=north] at (\xx+\w/2,\yc-0.06) {$\th^\circ$};
+  }
+  % 75 deg: H = 500 mm, drawn shortened with a break
+  \pgfmathsetmacro{\xx}{6.15+4*1.15}
+  \def\h{2.05}
+  \fill[StyleTintGray] (\xx,\yc) rectangle ++(\w,\h);
+  \draw[StyleDarkGray,line width=0.8pt] (\xx,\yc) rectangle ++(\w,\h);
+  \draw[StyleRed,line width=1.8pt] (\xx,{\yc+\h/2-\w/2*tan(75)}) -- (\xx+\w,{\yc+\h/2+\w/2*tan(75)});
+  \fill[white] (\xx-0.05,\yc+0.28) rectangle (\xx+\w+0.05,\yc+0.40);
+  \draw[StyleDarkGray,line width=0.8pt] (\xx-0.05,\yc+0.28) -- (\xx+\w+0.05,\yc+0.28)
+                                        (\xx-0.05,\yc+0.40) -- (\xx+\w+0.05,\yc+0.40);
+  \node[anchor=north] at (\xx+\w/2,\yc-0.06) {$75^\circ$};
+  \node[anchor=west,StyleDarkGray] at (6.15,2.32) {sweep: $\theta=15^\circ$ to $75^\circ$};
+\end{tikzpicture}
+\end{document}

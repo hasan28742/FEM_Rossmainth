@@ -1,0 +1,70 @@
+% ex1_sim_v1.tex : Example 1, simulation model. Mixed-mode bending (MMB) specimen with the loading
+% lever (as modeled in mmb2d_v4.i): arms Omega_1 and Omega_2, cohesive interface Gamma_c on the bonded
+% length, pre-crack a_0, lever forces, supports, measured opening delta. Not to scale (arms thickened).
+% Build: see make_sketches_v1.sh. Size: 5.85 x 5.3 in (slide "half" area). Changes: first version.
+\input{sketch_preamble_v1}
+\begin{document}
+\begin{tikzpicture}
+\canvas
+\heading{Simulation: MMB test}{2D and 3D in MOOSE, Camanho law (not to scale)}
+
+% x positions (cm) from specimen coordinates (mm): X = 1.6 + 0.1105 mm
+\def\xo{1.6}     % left support, x = 0
+\def\xm{7.236}   % mid span, x = 51
+\def\xt{9.147}   % crack tip, x = 68.3
+\def\xe{12.871}  % end load and right support, x = 102
+\def\xr{12.982}  % specimen end, x = 103
+\def\xl{0.606}   % lever load point, x = L - c = -9
+\def\ye{5.237}   % upper-arm top at x = 102 (opened arm)
+
+% arms
+\fill[StyleTintGray] (\xo,3.6) rectangle (\xr,4.2);
+\fill[StyleTintBlue] (\xo,4.2) -- (\xt,4.2) -- (\xr,4.65) -- (\xr,5.25) -- (\xt,4.8) -- (\xo,4.8) -- cycle;
+\draw (\xo,3.6) rectangle (\xr,4.2);
+\draw (\xo,4.2) -- (\xt,4.2) -- (\xr,4.65) -- (\xr,5.25) -- (\xt,4.8) -- (\xo,4.8) -- cycle;
+\draw[czm] (\xo,4.2) -- (\xt,4.2);
+\fill[StyleOrange] (\xt,4.2) circle (0.1);
+\node at (4.6,5.35) {$\Omega_1$};
+\node at (4.6,3.1) {$\Omega_2$};
+\draw[leader] (3.0,6.95) -- (3.6,4.25);
+\node[anchor=west, text=StyleOrange] at (1.6,7.25) {$\Gamma_c$: Camanho law};
+
+% supports: pin (left), roller (right)
+\draw[fill=white] (\xo,3.6) -- (\xo-0.35,3.0) -- (\xo+0.35,3.0) -- cycle;
+\draw (\xo-0.55,3.0) -- (\xo+0.55,3.0);
+\foreach \i in {0,...,4} {\draw[line width=0.8pt] (\xo-0.5+0.25*\i,3.0) -- ++(-0.18,-0.22);}
+\draw[fill=white] (\xe,3.35) circle (0.25);
+\draw (\xe-0.55,3.1) -- (\xe+0.55,3.1);
+\foreach \i in {0,...,4} {\draw[line width=0.8pt] (\xe-0.5+0.25*\i,3.1) -- ++(-0.18,-0.22);}
+
+% lever and posts
+\fill[StyleDarkGray] (\xl,7.8) rectangle (\xe+0.15,8.15);
+\draw[line width=2.4pt, StyleDarkGray] (\xm,7.8) -- (\xm,4.8);
+\draw[line width=2.4pt, StyleDarkGray] (\xe,7.8) -- (\xe,\ye);
+\foreach \p in {(\xm,4.8),(\xm,7.8),(\xe,\ye),(\xe,7.8)} {\draw[fill=white, line width=1pt] \p circle (0.09);}
+\draw[load] (0.75,9.5) -- (0.75,8.25);
+\node[anchor=west, text=StyleRed] at (0.95,9.05) {$P$};
+% forces the lever puts on the specimen
+\draw[load] (\xm-0.32,6.6) -- (\xm-0.32,5.15);
+\node[anchor=east, text=StyleRed] at (\xm-0.45,5.95) {$\tfrac{c+L}{L}\,P$};
+\draw[load] (\xe+0.32,5.6) -- (\xe+0.32,7.0);
+\node[anchor=west, text=StyleRed] at (\xe+0.4,6.35) {$\tfrac{c}{L}\,P$};
+
+% dimensions
+\draw[dim] (\xl,10.2) -- (\xm,10.2) node[midway, above] {$c$};
+\draw[StyleGray, line width=0.6pt] (\xl,8.15) -- (\xl,10.4);
+\draw[StyleGray, line width=0.6pt] (\xm,8.15) -- (\xm,10.4);
+\draw[dim] (\xo,2.35) -- (\xm,2.35) node[midway, below] {$L$};
+\draw[dim] (\xm,2.35) -- (\xe,2.35) node[midway, below] {$L$};
+\draw[dim] (\xt,5.7) -- (\xe,5.7) node[midway, above] {$a_0$};
+\draw[dim] (13.5,3.6) -- (13.5,4.2) node[midway, right] {$h$};
+\draw[dim] (13.28,4.2) -- (13.28,4.65);
+\node[anchor=west] at (13.7,4.75) {$\delta$};
+
+% data
+\node[anchor=west, font=\fontsize{16}{19}\selectfont] at (0.35,1.2)
+  {$L = 51$, $c = 60$, $a_0 = 33.7$, $h = 1.56$, $B = 25.4$ mm};
+\node[anchor=west, font=\fontsize{16}{19}\selectfont] at (0.35,0.45)
+  {$E = 122$ GPa, $G_c = 0.5$ N/mm, $N = S = 10$ to $100$ MPa};
+\end{tikzpicture}
+\end{document}

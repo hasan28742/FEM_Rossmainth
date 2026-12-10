@@ -1,0 +1,236 @@
+% big_picture_v6.tex : opening "big picture" slide. Eight engineering uses of computational fracture
+% mechanics, one sketch each, with the crack in orange in every panel (same as the example sketches).
+% Top row: aircraft composites (Example 1), nuclear fuel particles (Example 2), turbine blade coatings,
+% wind turbine blades. Bottom row: electronic packages, concrete structures, metal structures
+% (fatigue), subsurface rock.
+% Tool: TikZ (standalone), shared preamble sketch_preamble_v1.tex (Times via newtx, core palette).
+% Size: 12.0 x 5.9 in, the "full" slide figure area, so the PNG inserts at 100%.
+% Build: ./make_sketches_v10.sh   Outputs: big_picture_v6.pdf, big_picture_v6.png (300 dpi).
+% Changes: v6 sets the Example tags in bold red Times (Hasan's request), on a light red tint.
+%          v5 tags the turbine-coating panel "Example 3" (project/Example_3, thermal-shock debonding)
+%          and the subsurface panel "Example 4" (project/Example_4, natural fracture in shale).
+%          v4 ends the wind-blade zoom lines at the leading edge of the blade section (v3: one ended
+%          in the air, one crossed the section) and draws the fatigue panel as one rivet hole with a
+%          crack on each side (v3's three holes read as one line).
+%          v3 goes to a 4 x 2 grid (Hasan's choice) and adds two panels: metal structures (fatigue
+%          cracks from a rivet hole under cyclic load) and wind turbine blades (trailing-edge
+%          adhesive debond). The v2 sketches are kept and drawn at 78% (\sk) to fit the 3.0 in cells;
+%          text stays 18 pt (labels) and 16 pt (sub-labels, tags).
+\input{sketch_preamble_v1}
+\usetikzlibrary{decorations.pathmorphing}
+\newcommand{\cw}{7.62}   % cell width  (12.0 in / 4)
+\newcommand{\ch}{7.493}  % cell height (5.9 in / 2)
+\newcommand{\panel}[2]{%
+  \draw[StyleLightGray, line width=1pt, rounded corners=8pt] (0.1,0.12) rectangle (\cw-0.1,7.37);
+  \node[font=\fontsize{18}{22}\selectfont\bfseries] at (\cw/2,1.3) {#1};
+  \node[font=\fontsize{16}{19}\selectfont, text=StyleDarkGray] at (\cw/2,0.6) {#2};}
+\newcommand{\extag}[1]{%
+  \node[anchor=north east, fill=StyleRed!8, text=StyleRed, rounded corners=4pt, inner sep=4pt,
+        font=\fontsize{16}{19}\selectfont\bfseries] at (\cw-0.25,7.22) {#1};}
+% sketches are drawn in the v2 cell coordinates (10.16 x 7.49 cm) and mapped into the 3.0 in cell
+\tikzset{
+  sk/.style={shift={(\cw/2,4.45)}, scale=0.78, shift={(-5.08,-4.75)}},
+  crack/.style={fill=white, draw=StyleOrange, line width=1.6pt},
+  heat/.style={-{Latex[length=4mm,width=3mm]}, line width=2pt, StyleRed, decorate,
+               decoration={snake, amplitude=0.6mm, segment length=3mm, post length=4mm}},
+}
+\begin{document}
+\begin{tikzpicture}
+\path[use as bounding box] (0,0) rectangle (12in,5.9in);
+
+% =============== 1. Aircraft composites: impact delamination between plies ===============
+\begin{scope}[shift={(0,\ch)}]
+\panel{Aircraft composites}{ply delamination}
+\begin{scope}[sk]
+\begin{scope}[shift={(1.9,6.15)}, scale=0.6]
+  \fill[StyleGray] (1.6,0) .. controls (1.55,0.17) .. (1.2,0.2) -- (0.3,0.2) -- (-0.4,1.55)
+    -- (-0.7,1.55) -- (-0.35,0.2) -- (-1.15,0.2) -- (-1.45,0.62) -- (-1.65,0.62) -- (-1.5,0.1)
+    -- (-1.5,-0.1) -- (-1.65,-0.62) -- (-1.45,-0.62) -- (-1.15,-0.2) -- (-0.35,-0.2) -- (-0.7,-1.55)
+    -- (-0.4,-1.55) -- (0.3,-0.2) -- (1.2,-0.2) .. controls (1.55,-0.17) .. (1.6,0) -- cycle;
+\end{scope}
+\foreach \yb in {2.35,3.19,4.03} {
+  \fill[StyleTintBlue] (1.0,\yb) rectangle (9.2,\yb+0.42);
+  \foreach \x in {1.3,2.0,...,8.6} {\draw[StyleBlue!60, line width=0.7pt] (\x,\yb+0.21) -- ++(0.4,0);}}
+\foreach \yb in {2.77,3.61,4.45} {
+  \fill[StyleTintGray] (1.0,\yb) rectangle (9.2,\yb+0.42);
+  \foreach \x in {1.5,2.2,...,8.9} {\fill[StyleGray] (\x,\yb+0.21) circle (0.05);}}
+\foreach \y in {2.77,3.19,3.61,4.03,4.45} {\draw[StyleGray, line width=0.6pt] (1.0,\y) -- (9.2,\y);}
+\draw (1.0,2.35) rectangle (9.2,4.87);
+\draw[crack] (5.1,2.77) ellipse (2.7 and 0.12);
+\draw[crack] (5.1,3.61) ellipse (1.8 and 0.11);
+\draw[crack] (5.1,4.45) ellipse (0.9 and 0.10);
+\draw[load] (5.1,6.9) -- (5.1,5.0);
+\end{scope}
+\extag{Example 1}
+\end{scope}
+
+% =============== 2. Nuclear fuel particles: coating layers debond ===============
+\begin{scope}[shift={(\cw,\ch)}]
+\panel{Nuclear fuel particles}{layer debonding}
+\begin{scope}[sk]
+\fill[StyleTintGray] (1.8,4.55) circle (1.2);
+\foreach \x/\y in {1.2/4.9, 1.6/5.35, 2.1/5.2, 2.5/4.75, 1.9/4.6, 1.4/4.2, 1.85/3.85, 2.35/4.1,
+                   1.05/4.45, 2.65/4.35, 2.2/3.65, 1.5/3.75, 2.75/5.0, 1.55/5.6} {
+  \fill[StyleDarkGray] (\x,\y) circle (0.07);}
+\draw (1.8,4.55) circle (1.2);
+\draw[StyleDarkGray, line width=0.9pt] (2.35,4.1) circle (0.22);
+\draw[StyleDarkGray, line width=0.9pt] (2.45,4.31) -- (6.0,6.66);
+\draw[StyleDarkGray, line width=0.9pt] (2.48,3.93) -- (6.0,2.44);
+\begin{scope}[shift={(6.45,4.55)}]
+  \fill[StyleGray] (0,0) circle (2.15);
+  \fill[StyleBlue!35] (0,0) circle (1.95);
+  \fill[StyleGray] (0,0) circle (1.65);
+  \fill[StyleTintGray] (0,0) circle (1.45);
+  \begin{scope}
+    \clip (0,0) circle (1.45);
+    \fill[white, even odd rule] (0,0) circle (1.45) (0,-0.32) circle (1.45);
+    \draw[StyleOrange, line width=1.6pt] (0,-0.32) circle (1.45);
+  \end{scope}
+  \draw[StyleOrange, line width=1.6pt] (-2:1.45) arc (-2:182:1.45);
+  \fill[StyleRed!55] (0,-0.15) circle (0.9);
+  \draw[line width=0.8pt] (0,-0.15) circle (0.9);
+  \foreach \r in {1.65,1.95,2.15} {\draw[line width=0.8pt] (0,0) circle (\r);}
+\end{scope}
+\end{scope}
+\extag{Example 2}
+\end{scope}
+
+% =============== 3. Turbine blade coatings: thermal barrier coating spalls ===============
+\begin{scope}[shift={(2*\cw,\ch)}]
+\panel{Turbine blade coatings}{coating spallation}
+\begin{scope}[sk]
+\fill[StyleGray] (1.05,2.4) rectangle (2.35,2.95);
+\fill[StyleGray] (0.75,2.95) rectangle (2.65,3.25);
+\filldraw[fill=StyleGray, draw=StyleBlue!40, line width=2.5pt]
+  (1.05,3.25) .. controls (0.85,4.5) and (1.0,6.0) .. (1.25,6.9) -- (2.15,6.9)
+  .. controls (2.45,5.8) and (2.55,4.4) .. (2.35,3.25) -- cycle;
+\draw[StyleDarkGray, line width=0.9pt] (2.42,5.0) circle (0.3);
+\draw[StyleDarkGray, line width=0.9pt] (2.62,5.22) -- (3.9,4.7);
+\draw[StyleDarkGray, line width=0.9pt] (2.62,4.78) -- (3.9,2.4);
+\fill[StyleGray] (3.9,2.4) rectangle (9.5,3.5);
+\fill[StyleTintOrange] (3.9,3.5) rectangle (9.5,3.75);
+\fill[StyleTintBlue] (3.9,3.75) rectangle (5.6,4.7);
+\fill[StyleTintBlue] (7.9,3.75) rectangle (9.5,4.7);
+\fill[StyleTintBlue] (5.6,3.75) .. controls (6.2,4.45) and (7.3,4.45) .. (7.9,3.75)
+  -- (7.9,4.7) .. controls (7.3,5.4) and (6.2,5.4) .. (5.6,4.7) -- cycle;
+\draw (3.9,2.4) -- (9.5,2.4);
+\draw[line width=0.8pt] (3.9,3.5) -- (9.5,3.5);
+\draw[line width=0.8pt] (3.9,3.75) -- (5.6,3.75) (7.9,3.75) -- (9.5,3.75);
+\draw (3.9,4.7) -- (5.6,4.7) .. controls (6.2,5.4) and (7.3,5.4) .. (7.9,4.7) -- (9.5,4.7);
+\draw[StyleOrange, line width=1.6pt] (5.6,3.75) .. controls (6.2,4.45) and (7.3,4.45) .. (7.9,3.75) -- cycle;
+\draw[line width=0.8pt] (3.9,2.4) -- (3.9,4.7) (9.5,2.4) -- (9.5,4.7);
+\foreach \x in {4.8,6.75,8.7} {\draw[heat] (\x,7.0) -- (\x,5.55);}
+\end{scope}
+\extag{Example 3}
+\end{scope}
+
+% =============== 4. Wind turbine blades: trailing-edge adhesive joint debonds ===============
+\begin{scope}[shift={(3*\cw,\ch)}]
+\panel{Wind turbine blades}{adhesive debonding}
+\begin{scope}[sk]
+% turbine: tower, hub, three blades
+\fill[StyleGray] (1.75,2.4) -- (2.05,2.4) -- (1.96,5.6) -- (1.84,5.6) -- cycle;
+\foreach \a in {90,210,330} {
+  \fill[StyleGray, rotate around={\a:(1.9,5.7)}] (1.9,5.7) .. controls (2.05,5.8) and (2.9,5.82) .. (3.3,5.7)
+    .. controls (2.9,5.62) and (2.05,5.6) .. (1.9,5.7);}
+\fill[StyleDarkGray] (1.9,5.7) circle (0.16);
+% zoom on one blade
+\draw[StyleDarkGray, line width=0.9pt] (2.75,5.21) circle (0.3);
+\draw[StyleDarkGray, line width=0.9pt] (2.98,5.4) -- (4.5,5.12);
+\draw[StyleDarkGray, line width=0.9pt] (2.98,5.02) -- (4.5,3.66);
+% blade section: two composite shells, two shear webs, adhesive bond at the trailing edge
+\fill[StyleTintGray] (4.0,4.4) .. controls (4.0,5.2) and (5.0,5.15) .. (6.0,5.05)
+  .. controls (7.4,4.88) and (8.6,4.55) .. (9.4,4.36)
+  .. controls (8.6,4.22) and (7.4,4.0) .. (6.0,3.8) .. controls (5.0,3.65) and (4.0,3.7) .. (4.0,4.4) -- cycle;
+\draw[StyleDarkGray, line width=2pt] (5.3,5.1) -- (5.3,3.7) (6.5,4.99) -- (6.5,3.88);
+\draw[StyleBlue!60, line width=3pt, line join=round]
+  (4.0,4.4) .. controls (4.0,5.2) and (5.0,5.15) .. (6.0,5.05)
+  .. controls (7.4,4.88) and (8.6,4.55) .. (9.4,4.36)
+  .. controls (8.6,4.22) and (7.4,4.0) .. (6.0,3.8) .. controls (5.0,3.65) and (4.0,3.7) .. (4.0,4.4) -- cycle;
+\draw[StyleOrange, line width=2.4pt] (7.9,4.4) -- (9.35,4.36);
+\end{scope}
+\end{scope}
+
+% =============== 5. Electronic packages: solder joints crack ===============
+\begin{scope}[shift={(0,0)}]
+\panel{Electronic packages}{solder cracking}
+\begin{scope}[sk]
+\fill[StyleGreen!30] (0.9,2.3) rectangle (9.3,2.9);
+\draw (0.9,2.3) rectangle (9.3,2.9);
+\foreach \x in {1.9,3.5,5.1,6.7,8.3} {
+  \begin{scope}
+    \clip (\x-0.6,2.9) rectangle (\x+0.6,3.8);
+    \filldraw[fill=StyleLightGray, draw=StyleDarkGray, line width=0.9pt] (\x,3.35) circle (0.5);
+  \end{scope}}
+\fill[StyleTintOrange] (1.2,3.8) rectangle (9.0,4.25);
+\draw (1.2,3.8) rectangle (9.0,4.25);
+\fill[StyleLightGray] (1.2,4.25) rectangle (9.0,5.7);
+\fill[StyleDarkGray!60] (3.1,4.25) rectangle (7.1,4.95);
+\draw (1.2,4.25) rectangle (9.0,5.7);
+\draw[line width=0.8pt] (3.1,4.25) rectangle (7.1,4.95);
+\draw[StyleOrange, line width=2.4pt] (8.3+0.38,3.68) -- (8.3-0.15,3.68);
+\draw[StyleOrange, line width=2.4pt] (1.9-0.38,3.68) -- (1.9+0.15,3.68);
+\draw[heat] (5.1,7.0) -- (5.1,5.85);
+\end{scope}
+\end{scope}
+
+% =============== 6. Concrete structures: tensile cracks in a beam ===============
+\begin{scope}[shift={(\cw,0)}]
+\panel{Concrete structures}{tensile cracking}
+\begin{scope}[sk]
+\fill[StyleLightGray] (1.0,3.4) rectangle (9.2,4.9);
+\draw (1.0,3.4) rectangle (9.2,4.9);
+\draw[StyleDarkGray, line width=1.4pt, dash pattern=on 6pt off 3pt] (1.2,3.72) -- (9.0,3.72);
+\foreach \x in {1.7,8.5} {
+  \draw[line width=1pt] (\x,3.4) -- (\x-0.4,2.75) -- (\x+0.4,2.75) -- cycle;
+  \draw[line width=1pt] (\x-0.6,2.75) -- (\x+0.6,2.75);
+  \foreach \h in {-0.5,-0.25,...,0.5} {\draw[line width=0.7pt] (\x+\h,2.75) -- ++(-0.2,-0.22);}}
+\draw[load] (5.1,6.7) -- (5.1,5.0);
+\draw[StyleOrange, line width=2pt] (4.3,3.4) -- (4.36,3.75) -- (4.28,4.05) -- (4.34,4.3);
+\draw[StyleOrange, line width=2pt] (5.1,3.4) -- (5.04,3.8) -- (5.12,4.15) -- (5.06,4.45);
+\draw[StyleOrange, line width=2pt] (5.9,3.4) -- (5.95,3.75) -- (5.88,4.05) -- (5.93,4.3);
+\draw[StyleOrange, line width=2pt] (3.2,3.4) -- (3.35,3.75) -- (3.62,4.1);
+\draw[StyleOrange, line width=2pt] (7.0,3.4) -- (6.85,3.75) -- (6.58,4.1);
+\end{scope}
+\end{scope}
+
+% =============== 7. Metal structures: fatigue cracks grow from a rivet hole under cyclic load ===============
+\begin{scope}[shift={(2*\cw,0)}]
+\panel{Metal structures}{fatigue cracking}
+\begin{scope}[sk]
+% cyclic load history (load vs time)
+\draw[StyleGray, line width=1pt, -{Latex[length=2.5mm]}] (2.9,6.35) -- (7.4,6.35);
+\draw[StyleRed, line width=1.8pt, domain=0:4.2, samples=120] plot ({3.0+\x}, {6.35+0.42*sin(\x*4*360/4.2)});
+% plate with a rivet hole, pulled left and right; a fatigue crack grows from each side of the hole
+\fill[StyleLightGray] (1.7,2.5) rectangle (8.5,5.3);
+\draw (1.7,2.5) rectangle (8.5,5.3);
+\filldraw[fill=white, draw=StyleDarkGray, line width=0.9pt] (5.1,3.9) circle (0.45);
+\draw[StyleOrange, line width=2.4pt] (5.1,4.35) -- (5.1,4.95);
+\draw[StyleOrange, line width=2.4pt] (5.1,3.45) -- (5.1,2.85);
+\draw[load] (1.6,3.9) -- (0.55,3.9);
+\draw[load] (8.6,3.9) -- (9.65,3.9);
+\end{scope}
+\end{scope}
+
+% =============== 8. Subsurface rock: hydraulic fractures from a well ===============
+\begin{scope}[shift={(3*\cw,0)}]
+\panel{Subsurface rock}{hydraulic fracturing}
+\begin{scope}[sk]
+\fill[StyleTintGray] (0.6,5.3) rectangle (9.6,6.3);
+\fill[StyleTintOrange] (0.6,4.1) rectangle (9.6,5.3);
+\fill[StyleLightGray] (0.6,2.35) rectangle (9.6,4.1);
+\draw[line width=0.6pt, StyleGray] (0.6,5.3) -- (9.6,5.3) (0.6,4.1) -- (9.6,4.1);
+\draw[line width=1.4pt] (0.6,6.3) -- (9.6,6.3);
+\draw[StyleDarkGray, line width=1.2pt] (1.6,6.3) -- (1.88,7.25) -- (2.12,7.25) -- (2.4,6.3)
+  (1.69,6.6) -- (2.31,6.6) (1.79,6.93) -- (2.21,6.93) (1.69,6.6) -- (2.21,6.93) (2.31,6.6) -- (1.79,6.93);
+\draw[-{Latex[length=3mm]}, line width=2pt, StyleBlue] (2.75,7.15) -- (2.75,6.45);
+\foreach \a/\b in {3.0/3.55, 4.55/2.5, 6.0/3.65, 7.35/2.5, 8.75/3.6} {
+  \draw[StyleGray, line width=1.2pt] (\a,\b) -- ++(0.38,0.38);}
+\foreach \x in {4.0,5.4,6.8,8.2} {\draw[crack] (\x,3.25) ellipse (0.13 and 0.75);}
+\draw[StyleDarkGray, line width=2.4pt] (2.0,6.3) -- (2.0,3.9) .. controls (2.0,3.25) .. (2.6,3.25) -- (9.0,3.25);
+\end{scope}
+\extag{Example 4}
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

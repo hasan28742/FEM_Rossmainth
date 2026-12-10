@@ -1,0 +1,33 @@
+% ex2_problem_v3.tex : Example 2, problem statement (Given / Find / Output) for the coated particle.
+% Pairs with ex2_sim_v2 (model sketch) on one "Two Figures" slide.
+% Build: make_sketches_v4.sh. Size: 5.85 x 5.3 in (slide "half" area). Text 16 pt in the boxes.
+% Changes: v3 splits the first Given line (it wrapped). v2 shortens every line and puts the box labels in a left column; v1 overflowed the canvas.
+\input{sketch_preamble_v1}
+\begin{document}
+\begin{tikzpicture}
+\canvas
+\heading{Problem statement: coated particle}{Example 2}
+\tikzset{box/.style={anchor=north west, rounded corners=4pt, inner xsep=7pt, inner ysep=7pt,
+  text width=13.7cm, align=left, font=\fontsize{16}{20}\selectfont}}
+\newcommand{\bul}{\makebox[1.0em][l]{$\bullet$}}
+\newcommand{\ind}{\hspace*{1.0em}}
+\newcommand{\row}[3]{\node[box, fill=#2] (#1) {\parbox[t]{2.05cm}{\bfseries #3}\parbox[t]{11.6cm}};}
+\newcommand{\weak}{\ind$\int_\Omega \bm\sigma(\bm u):\bm\varepsilon(\bm v)\,d\Omega
+  + \int_{\Gamma_c} \bm t(\jump{\bm u})\cdot\jump{\bm v}\,d\Gamma = 0\ \ \forall\,\bm v$}
+
+\node[box, fill=StyleTintBlue] (g) at (0.35,10.9) {%
+  \parbox[t]{2.05cm}{\color{StyleBlue}\bfseries Given}\parbox[t]{11.6cm}{\bul Particle, coating, matrix:\\
+\ind outer radius $r = 1$, $1.2$, $1.357$ mm\\
+\ind $E = 100$, $200$, $100$ GPa, $\nu = 0.25$\\
+\bul Outer surface pulled: $u_r = U(t) \le 0.3$\,$\upmu$m\\
+\bul $\Gamma_c$: traction $\bm t(\jump{\bm u})$ from Camanho's law,\\
+\ind $G_c = 0.5$ J/m$^2$, $N = S = 10$ MPa}};
+\node[box, fill=StyleTintOrange] (f) at ([yshift=-0.3cm]g.south west) {%
+  \parbox[t]{2.05cm}{\color{StyleOrange}\bfseries Find}\parbox[t]{11.6cm}{\bul $\bm u$ on $\Omega$ and damage $d$ on $\Gamma_c$, each step:\\[3pt]
+\weak\\[3pt]
+\bul Force $F$ vs $U$: when the coating lets go}};
+\node[box, fill=StyleTintGray] (o) at ([yshift=-0.3cm]f.south west) {%
+  \parbox[t]{2.05cm}{\color{StyleDarkGray}\bfseries Output}\parbox[t]{11.6cm}{\bul $F$--$U$ vs Lam\'e (bonded, debonded) and 1D\\
+\bul Video of the gap opening (displacement $\times 500$)}};
+\end{tikzpicture}
+\end{document}

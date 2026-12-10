@@ -1,0 +1,66 @@
+% ex1_real_v2.tex : Example 1, real problem. Delamination of a composite laminate (plies separate),
+% zoom on the crack front: opening (Mode I) and sliding (Mode II) act together (mixed mode).
+% Build: see make_sketches_v1.sh. Size: 5.85 x 5.3 in (slide "half" area). Changes: v2 moves the
+% laminate up 0.8 cm, marks the delamination leader end in the gap, shortens the last label (v1 ran off
+% the right edge).
+\input{sketch_preamble_v1}
+\begin{document}
+\begin{tikzpicture}
+\canvas
+\heading{Real problem: delamination}{layers of a composite laminate peel apart}
+
+% ---- laminate (side view, 4 plies; upper two plies peeled from x = 8.2 to the right) ----
+\def\xt{8.2}
+\begin{scope}[yshift=0.8cm]
+% lower two plies
+\fill[StyleTintBlue] (1.0,5.2) rectangle (13.6,5.75);
+\fill[StyleTintGray] (1.0,5.75) rectangle (13.6,6.3);
+\draw (1.0,5.2) rectangle (13.6,6.3);
+\draw[StyleGray, line width=0.8pt] (1.0,5.75) -- (13.6,5.75);
+% upper two plies (curved where delaminated)
+\fill[StyleTintBlue] (1.0,6.3) -- (\xt,6.3) .. controls (10.6,6.3) and (12.5,7.15) .. (13.6,7.75)
+      -- (13.48,8.3) .. controls (12.4,7.7) and (10.6,6.85) .. (\xt,6.85) -- (1.0,6.85) -- cycle;
+\fill[StyleTintGray] (1.0,6.85) -- (\xt,6.85) .. controls (10.6,6.85) and (12.4,7.7) .. (13.48,8.3)
+      -- (13.36,8.85) .. controls (12.3,8.25) and (10.6,7.4) .. (\xt,7.4) -- (1.0,7.4) -- cycle;
+\draw (1.0,6.3) -- (\xt,6.3) .. controls (10.6,6.3) and (12.5,7.15) .. (13.6,7.75) -- (13.36,8.85)
+      .. controls (12.3,8.25) and (10.6,7.4) .. (\xt,7.4) -- (1.0,7.4) -- cycle;
+\draw[StyleGray, line width=0.8pt] (1.0,6.85) -- (\xt,6.85) .. controls (10.6,6.85) and (12.4,7.7) .. (13.48,8.3);
+% fiber hint: short horizontal strokes in the 0-degree plies, dots in the 90-degree plies
+\foreach \x in {1.4,2.2,...,12.8} {\draw[StyleBlue!60, line width=0.7pt] (\x,5.47) -- ++(0.45,0);}
+\foreach \x in {1.4,2.2,...,7.8} {\draw[StyleBlue!60, line width=0.7pt] (\x,6.57) -- ++(0.45,0);}
+\foreach \x in {1.6,2.4,...,13.2} {\fill[StyleGray] (\x,6.02) circle (0.06);}
+\foreach \x in {1.6,2.4,...,7.8} {\fill[StyleGray] (\x,7.12) circle (0.06);}
+% loads that open and bend the laminate
+\draw[load] (13.45,8.95) -- (13.45,10.2);
+\draw[load] (13.3,5.1) -- (13.3,3.85);
+% labels
+\draw[leader] (2.0,7.45) -- (2.0,8.6) node[above, text=black] {plies};
+\draw[leader] (11.6,6.6) -- (10.4,9.4) node[above, text=StyleOrange] {delamination};
+\fill[StyleOrange] (11.6,6.6) circle (0.09);
+\fill[StyleOrange] (\xt,6.3) circle (0.1);
+\draw[StyleDarkGray, line width=0.9pt] (\xt,6.3) circle (0.55);
+\end{scope}
+
+% ---- zoom on the crack front ----
+\coordinate (Z) at (7.0,2.25);
+\draw[StyleDarkGray, line width=0.9pt] (\xt-0.4,6.72) -- ($(Z)+(-1.2,1.6)$);
+\draw[StyleDarkGray, line width=0.9pt] (\xt+0.4,6.72) -- ($(Z)+(1.2,1.6)$);
+\begin{scope}
+  \clip (Z) circle (2.0);
+  \fill[white] (Z) circle (2.0);
+  \fill[StyleTintGray] ($(Z)+(-2.1,-2.1)$) rectangle ($(Z)+(2.1,0)$);
+  \fill[StyleTintBlue] ($(Z)+(-2.1,0)$) -- ($(Z)+(-0.6,0)$) -- ($(Z)+(2.1,0.75)$) -- ($(Z)+(2.1,2.1)$) -- ($(Z)+(-2.1,2.1)$) -- cycle;
+  \draw ($(Z)+(-2.1,0)$) -- ($(Z)+(2.1,0)$);
+  \draw ($(Z)+(-0.6,0)$) -- ($(Z)+(2.1,0.75)$);
+  % opening (Mode I) and sliding (Mode II) of the two faces
+  \draw[-{Latex[length=3mm]}, line width=2pt, StyleBlue] ($(Z)+(1.05,0.55)$) -- ++(0,0.8);
+  \draw[-{Latex[length=3mm]}, line width=2pt, StyleBlue] ($(Z)+(1.05,-0.15)$) -- ++(0,-0.8);
+  \draw[-{Latex[length=3mm]}, line width=2pt, StyleGreen] ($(Z)+(-1.7,0.3)$) -- ++(0.9,0);
+  \draw[-{Latex[length=3mm]}, line width=2pt, StyleGreen] ($(Z)+(-0.8,-0.3)$) -- ++(-0.9,0);
+\end{scope}
+\draw[StyleDarkGray, line width=1.2pt] (Z) circle (2.0);
+\node[anchor=west, text=StyleBlue] at (9.25,3.05) {opening (Mode I)};
+\node[anchor=west, text=StyleGreen] at (9.25,2.15) {sliding (Mode II)};
+\node[anchor=west] at (9.25,1.25) {both = mixed mode};
+\end{tikzpicture}
+\end{document}

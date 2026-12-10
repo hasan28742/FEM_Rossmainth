@@ -1,0 +1,116 @@
+% =============================================================================
+% fig_field_to_lab_v3.tex
+% Purpose : Example 4 slide figure 1. Where the problem comes from: a hydraulic
+%           fracture meets a natural fracture in the Mowry Shale (reservoir),
+%           a core with a natural fracture, and the triaxial test on it.
+% Tool    : LaTeX + TikZ (standalone), Academic_Style_Kit fonts and palette
+% Size    : slide box "full", 12.0 x 5.9 in (bounding box + 2 pt border), 18 pt text
+% Inputs  : none (schematic, not to scale)
+% Outputs : fig_field_to_lab_v3.pdf ; PNG: pdftoppm -r 300 -png -singlefile
+% Source  : Mollah (2026), M.S. thesis, Ch. 1 (HF--NF interaction) and Ch. 4
+% Change vs v2: test block moved left so the right P_c label is inside the slide box
+% (v2 vs v1: panel (c) macros renamed (\xa is not a valid TeX name, so the
+%               test block was misplaced); core macros renamed; depth label rotated)
+% =============================================================================
+\documentclass[border=2pt]{standalone}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage{bm}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{StyleBlue}{HTML}{1565C0}
+\definecolor{StyleOrange}{HTML}{E65100}
+\definecolor{StyleRed}{HTML}{B71C1C}
+\definecolor{StyleGreen}{HTML}{2E7D32}
+\definecolor{StylePurple}{HTML}{7B1FA2}
+\definecolor{StyleDarkGray}{HTML}{424242}
+\definecolor{StyleGray}{HTML}{9E9E9E}
+\definecolor{StyleLightGray}{HTML}{E0E0E0}
+\definecolor{StyleTintBlue}{HTML}{E3F2FD}
+\definecolor{StyleTintOrange}{HTML}{FFF3E0}
+\definecolor{StyleTintRed}{HTML}{FFEBEE}
+\definecolor{StyleTintPurple}{HTML}{F3E5F5}
+\definecolor{StyleTintGray}{HTML}{F5F5F5}
+
+\begin{document}
+\fontsize{18}{22}\selectfont
+\begin{tikzpicture}[x=1in,y=1in,
+    arr/.style={-{Stealth[length=7pt,width=6pt]},line width=1.6pt},
+    zoom/.style={StyleGray,dashed,line width=0.9pt}]
+  % exact slide box: 12.0 x 5.9 in including the 2 pt border
+  \useasboundingbox (0,0) rectangle (11.944,5.844);
+
+  % ------------------------------------------------ (a) reservoir
+  \fill[StyleTintGray]   (0.10,3.35) rectangle (4.00,5.25);
+  \fill[StyleTintPurple] (0.10,1.75) rectangle (4.00,3.35);
+  \fill[StyleTintGray]   (0.10,0.80) rectangle (4.00,1.75);
+  \draw[StyleDarkGray,line width=0.8pt] (0.10,0.80) rectangle (4.00,5.25);
+  \draw[StyleDarkGray,line width=0.6pt] (0.10,1.75) -- (4.00,1.75) (0.10,3.35) -- (4.00,3.35);
+  \node[anchor=west,StylePurple] at (0.18,3.05) {Mowry Shale};
+  % depth
+  \draw[StyleDarkGray,line width=1.0pt,{Stealth[length=6pt]}-{Stealth[length=6pt]}] (0.30,5.25) -- (0.30,3.40);
+  \node[rotate=90,anchor=south] at (0.38,4.32) {$\approx 2.3$ km};
+  % well head and well
+  \fill[StyleDarkGray] (1.20,5.25) -- (1.05,5.62) -- (1.35,5.62) -- cycle;
+  \draw[StyleDarkGray,line width=2.4pt] (1.20,5.25) -- (1.20,2.95) arc[start angle=180,end angle=270,radius=0.40] -- (3.95,2.55);
+  % hydraulic fractures (orange lenses across the horizontal well)
+  \foreach \x in {2.05,2.95}
+    \fill[StyleOrange,opacity=0.75] (\x,2.55) ellipse[x radius=0.07,y radius=0.62];
+  \node[StyleOrange,anchor=south] at (2.45,3.55) {hydraulic fracture};
+  \draw[StyleOrange,line width=0.9pt] (2.25,3.58) -- (2.08,3.12);
+  % natural fracture
+  \draw[StyleDarkGray,line width=2.6pt] (2.70,1.85) -- (3.55,3.25);
+  \node[anchor=north,StyleDarkGray] at (2.45,1.68) {natural fracture};
+  % where they meet
+  \draw[StyleRed,line width=1.6pt] (2.95,2.25) circle[radius=0.30];
+
+  % ------------------------------------------------ (b) core
+  \def\xc{5.95}\def\cra{0.70}\def\crb{0.17}
+  \fill[StyleTintGray,draw=StyleDarkGray,line width=0.9pt]
+    (\xc-\cra,4.70) -- (\xc-\cra,1.15) arc[start angle=180,end angle=360,x radius=\cra,y radius=\crb]
+    -- (\xc+\cra,4.70) arc[start angle=0,end angle=180,x radius=\cra,y radius=\crb] -- cycle;
+  \draw[StyleDarkGray,line width=0.9pt,fill=StyleLightGray] (\xc,4.70) ellipse[x radius=\cra,y radius=\crb];
+  % inclined natural-fracture plane
+  \fill[StyleTintRed,rotate around={32:(\xc,2.92)}] (\xc,2.92) ellipse[x radius=0.83,y radius=0.20];
+  \draw[StyleRed,line width=1.8pt,rotate around={32:(\xc,2.92)}] (\xc,2.92) ellipse[x radius=0.83,y radius=0.20];
+  \draw[StyleDarkGray,dashed,line width=0.8pt] (\xc-0.95,2.92) -- (\xc+0.95,2.92);
+  \draw[StyleDarkGray,line width=1.0pt] (\xc+0.62,2.92) arc[start angle=0,end angle=32,radius=0.62];
+  \node at (\xc+0.98,3.16) {$\theta$};
+  % zoom: reservoir circle -> core
+  \draw[zoom] (3.22,2.40) -- (\xc-\cra,4.70);
+  \draw[zoom] (3.22,2.10) -- (\xc-\cra,1.15);
+
+  % ------------------------------------------------ (c) triaxial test
+  \def\xa{8.30}\def\ya{1.45}\def\sa{2.60}
+  \fill[StyleTintGray] (\xa,\ya) rectangle (\xa+\sa,\ya+\sa);
+  \draw[StyleDarkGray,line width=0.9pt] (\xa,\ya) rectangle (\xa+\sa,\ya+\sa);
+  \draw[StyleRed,line width=2.4pt] (\xa,{\ya+\sa/2-\sa/2*tan(32)}) -- (\xa+\sa,{\ya+\sa/2+\sa/2*tan(32)});
+  % axial load (top) and confinement (sides)
+  \foreach \x in {0.45,1.05,1.65,2.25}
+    \draw[arr,StyleGreen] (\xa+\x,\ya+\sa+0.62) -- (\xa+\x,\ya+\sa+0.06);
+  \node[StyleGreen,anchor=south] at (\xa+\sa/2,\ya+\sa+0.64) {$\sigma_1$};
+  \foreach \y in {0.50,1.30,2.10} {
+    \draw[arr,StyleRed] (\xa-0.62,\ya+\y) -- (\xa-0.06,\ya+\y);
+    \draw[arr,StyleRed] (\xa+\sa+0.62,\ya+\y) -- (\xa+\sa+0.06,\ya+\y);
+  }
+  \node[StyleRed,anchor=east] at (\xa-0.64,\ya+1.30) {$P_c$};
+  \node[StyleRed,anchor=west] at (\xa+\sa+0.64,\ya+1.30) {$P_c$};
+  % bottom support
+  \draw[StyleDarkGray,line width=1.0pt] (\xa-0.10,\ya) -- (\xa+\sa+0.10,\ya);
+  \foreach \x in {0.0,0.25,...,2.75}
+    \draw[StyleDarkGray,line width=0.6pt] (\xa+\x,\ya) -- (\xa+\x-0.15,\ya-0.15);
+  % zoom: core -> test
+  \draw[zoom] (\xc+\cra,4.70) -- (\xa-0.85,\ya+\sa+0.10);
+  \draw[zoom] (\xc+\cra,1.15) -- (\xa-0.85,\ya-0.10);
+
+  % ------------------------------------------------ panel labels
+  \node[font=\bfseries] at (2.05,0.35) {reservoir};
+  \node[font=\bfseries] at (\xc,0.35)  {core};
+  \node[font=\bfseries] at (\xa+\sa/2,0.35) {triaxial test};
+  \draw[arr,StyleDarkGray] (3.30,0.35) -- (4.90,0.35);
+  \draw[arr,StyleDarkGray] (6.80,0.35) -- (8.45,0.35);
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,107 @@
+% =============================================================================
+% fig_loading_steps_v2.tex
+% Purpose : Example 4 slide figure 3. Two-step triaxial loading of the 2D model:
+%           Step 1 confinement P_c on all edges; Step 2 axial shortening u_z on the
+%           top edge (plus a small u_x), P_c held on the sides, bottom fixed;
+%           and the load history of both steps.
+% Tool    : LaTeX + TikZ (standalone), Academic_Style_Kit fonts and palette
+% Size    : slide box "full", 12.0 x 5.9 in (bounding box + 2 pt border), 18 pt text
+% Inputs  : P_c = 23.4 MPa, axial strain 1.5 %, u_x about 1 % of u_z, point D
+%           pinned (Mollah 2026, thesis Ch. 4 two-step protocol)
+% Change vs v1: history plot moved right (its axis labels hit panel b); u_z/H label
+%               moved off its curve
+% Outputs : fig_loading_steps_v2.pdf ; PNG: pdftoppm -r 300 -png -singlefile
+% =============================================================================
+\documentclass[border=2pt]{standalone}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage{bm}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{StyleBlue}{HTML}{1565C0}
+\definecolor{StyleOrange}{HTML}{E65100}
+\definecolor{StyleRed}{HTML}{B71C1C}
+\definecolor{StyleGreen}{HTML}{2E7D32}
+\definecolor{StylePurple}{HTML}{7B1FA2}
+\definecolor{StyleDarkGray}{HTML}{424242}
+\definecolor{StyleGray}{HTML}{9E9E9E}
+\definecolor{StyleLightGray}{HTML}{E0E0E0}
+\definecolor{StyleTintBlue}{HTML}{E3F2FD}
+\definecolor{StyleTintOrange}{HTML}{FFF3E0}
+\definecolor{StyleTintRed}{HTML}{FFEBEE}
+\definecolor{StyleTintGreen}{HTML}{E8F5E9}
+\definecolor{StyleTintGray}{HTML}{F5F5F5}
+
+% block with fracture at 45 deg: #1 = left x, #2 = bottom y (W = 1.9 in, H = 2.85 in)
+\newcommand{\block}[2]{%
+  \fill[StyleTintBlue]   (#1,#2) -- (#1+1.9,#2) -- (#1+1.9,#2+2.375) -- (#1,#2+0.475) -- cycle;
+  \fill[StyleTintOrange] (#1,#2+0.475) -- (#1+1.9,#2+2.375) -- (#1+1.9,#2+2.85) -- (#1,#2+2.85) -- cycle;
+  \draw[StyleDarkGray,line width=0.9pt] (#1,#2) rectangle (#1+1.9,#2+2.85);
+  \draw[StyleRed,line width=2.6pt] (#1,#2+0.475) -- (#1+1.9,#2+2.375);
+  \fill[StyleOrange] (#1+1.9,#2) circle[radius=4pt];
+  \node[StyleOrange,anchor=north west,inner sep=2pt] at (#1+1.9,#2) {D};}
+
+\begin{document}
+\fontsize{18}{22}\selectfont
+\begin{tikzpicture}[x=1in,y=1in,
+    arr/.style={-{Stealth[length=7pt,width=6pt]},line width=1.6pt}]
+  \useasboundingbox (0,0) rectangle (11.944,5.844);
+
+  % ------------------------------------------------ (a) Step 1: confinement
+  \def\xa{1.00}\def\ya{1.15}
+  \block{\xa}{\ya}
+  \foreach \y in {0.45,1.42,2.40} {
+    \draw[arr,StyleRed] (\xa-0.62,\ya+\y) -- (\xa-0.06,\ya+\y);
+    \draw[arr,StyleRed] (\xa+1.9+0.62,\ya+\y) -- (\xa+1.9+0.06,\ya+\y);
+  }
+  \foreach \x in {0.35,0.95,1.55} {
+    \draw[arr,StyleRed] (\xa+\x,\ya+2.85+0.62) -- (\xa+\x,\ya+2.85+0.06);
+    \draw[arr,StyleRed] (\xa+\x,\ya-0.62) -- (\xa+\x,\ya-0.06);
+  }
+  \node[font=\bfseries] at (\xa+0.95,5.55) {Step 1: confinement};
+  \node[StyleRed] at (\xa+0.95,0.22) {$P_c$ on all edges};
+
+  % ------------------------------------------------ (b) Step 2: axial shortening
+  \def\xb{5.05}\def\yb{1.15}
+  \block{\xb}{\yb}
+  \foreach \y in {0.45,1.42,2.40} {
+    \draw[arr,StyleRed] (\xb-0.62,\yb+\y) -- (\xb-0.06,\yb+\y);
+    \draw[arr,StyleRed] (\xb+1.9+0.62,\yb+\y) -- (\xb+1.9+0.06,\yb+\y);
+  }
+  \node[StyleRed,anchor=east] at (\xb-0.64,\yb+1.42) {$P_c$};
+  \node[StyleRed,anchor=west] at (\xb+1.9+0.64,\yb+1.42) {$P_c$};
+  \foreach \x in {0.35,0.95,1.55}
+    \draw[arr,StyleGreen] (\xb+\x,\yb+2.85+0.62) -- (\xb+\x,\yb+2.85+0.06);
+  \node[StyleGreen,anchor=west] at (\xb+1.9+0.10,\yb+2.85+0.40) {$u_z$};
+  \draw[arr,StyleGreen,line width=1.2pt] (\xb-0.55,\yb+2.85+0.12) -- (\xb-0.06,\yb+2.85+0.12);
+  \node[StyleGreen,anchor=east] at (\xb-0.57,\yb+2.85+0.12) {$u_x$};
+  % fixed bottom
+  \draw[StyleDarkGray,line width=1.0pt] (\xb-0.12,\yb) -- (\xb+1.9+0.12,\yb);
+  \foreach \x in {-0.05,0.20,...,1.95}
+    \draw[StyleDarkGray,line width=0.6pt] (\xb+\x,\yb) -- (\xb+\x-0.15,\yb-0.15);
+  \node[font=\bfseries] at (\xb+0.95,5.55) {Step 2: axial shortening};
+  \node at (\xb+0.95,0.22) {bottom: $u_z=0$};
+
+  % ------------------------------------------------ (c) load history
+  \def\xo{9.20}\def\yo{1.15}\def\Lx{2.30}\def\Ly{3.10}
+  \fill[StyleTintRed]   (\xo,\yo) rectangle (\xo+\Lx/2,\yo+\Ly);
+  \fill[StyleTintGreen] (\xo+\Lx/2,\yo) rectangle (\xo+\Lx,\yo+\Ly);
+  \node at (\xo+\Lx/4,\yo+\Ly+0.22) {Step 1};
+  \node at (\xo+3*\Lx/4,\yo+\Ly+0.22) {Step 2};
+  \draw[arr,line width=1.1pt] (\xo,\yo) -- (\xo+\Lx+0.30,\yo) node[anchor=north west,inner sep=2pt] {$t$};
+  \draw[arr,line width=1.1pt] (\xo,\yo) -- (\xo,\yo+\Ly+0.15);
+  % P_c: ramp in step 1, then held (scaled so 23.4 MPa -> 2.4 in)
+  \draw[StyleRed,line width=2.8pt] (\xo,\yo) -- (\xo+\Lx/2,\yo+2.4) -- (\xo+\Lx,\yo+2.4);
+  \node[StyleRed,anchor=east] at (\xo-0.04,\yo+2.4) {23.4 MPa};
+  \node[StyleRed,anchor=south] at (\xo+0.80*\Lx,\yo+2.42) {$P_c$};
+  % axial strain: zero in step 1, ramp to 1.5 % in step 2 (1.5 % -> 1.5 in)
+  \draw[StyleGreen,line width=2.8pt] (\xo,\yo+0.025) -- (\xo+\Lx/2,\yo+0.025) -- (\xo+\Lx,\yo+1.5);
+  \node[StyleGreen,anchor=east] at (\xo-0.04,\yo+1.5) {1.5\,\%};
+  \node[StyleGreen,anchor=west] at (\xo+\Lx/2+0.06,\yo+1.95) {$u_z/H$};
+  \draw[StyleGreen,dotted,line width=1.0pt] (\xo,\yo+1.5) -- (\xo+\Lx,\yo+1.5);
+  \node at (\xo+\Lx/2,0.22) {load history};
+\end{tikzpicture}
+\end{document}

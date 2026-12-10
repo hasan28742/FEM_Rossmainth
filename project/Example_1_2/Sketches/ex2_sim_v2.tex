@@ -1,0 +1,78 @@
+% ex2_sim_v2.tex : Example 2, simulation model. Quarter cross-section of the 3D octant (particle,
+% coating, matrix), cohesive interface Gamma_c at r = 1.2 mm, symmetry rollers, prescribed radial
+% displacement u_r = U(t) on the outer sphere; small 3D octant icon with the three layered cut faces.
+% Build: see make_sketches_v1.sh. Size: 5.85 x 5.3 in (slide "half" area). Changes: v2 scales the
+% section to 6.0 cm/mm (v1 top arrow hit the subtitle), moves the interface data left, and adds the
+% Young's moduli of coating and matrix to their labels.
+\input{sketch_preamble_v1}
+\begin{document}
+\begin{tikzpicture}
+\canvas
+\heading{Simulation: one coated particle}{3D octant in MOOSE, Camanho law}
+
+% quarter section: origin O, 6.0 cm per mm
+\coordinate (O) at (1.5,1.9);
+\def\Ri{6.0} \def\Rc{7.2} \def\Ro{8.143}
+\fill[StyleTintGray] (O) -- ++(\Ro,0) arc (0:90:\Ro) -- cycle;
+\fill[StyleTintBlue] (O) -- ++(\Rc,0) arc (0:90:\Rc) -- cycle;
+\fill[StyleLightGray] (O) -- ++(\Ri,0) arc (0:90:\Ri) -- cycle;
+\draw (O) -- ++(\Ro,0) arc (0:90:\Ro) -- cycle;
+\draw ($(O)+(\Ri,0)$) arc (0:90:\Ri);
+\draw[czm] ($(O)+(\Rc,0)$) arc (0:90:\Rc);
+
+% region labels
+\node at ($(O)+(45:3.0)$) {particle};
+\node[font=\fontsize{16}{19}\selectfont] at ($(O)+(45:2.3)$) {(100 GPa)};
+\node[rotate=-30, font=\fontsize{16}{19}\selectfont] at ($(O)+(60:6.6)$) {coating (200 GPa)};
+\node[rotate=-63, font=\fontsize{16}{19}\selectfont] at ($(O)+(27:7.67)$) {matrix (100 GPa)};
+\node[text=StyleOrange] at ($(O)+(84:7.67)$) {$\Gamma_c$};
+
+% symmetry: rollers on the two straight edges
+\draw (1.5,1.6) -- (9.9,1.6);
+\foreach \x in {2.3,3.5,...,9.5} {\draw[fill=white, line width=1pt] (\x,1.75) circle (0.15);}
+\foreach \x in {1.7,2.3,...,9.7} {\draw[line width=0.8pt] (\x,1.6) -- ++(-0.18,-0.22);}
+\draw (1.2,1.9) -- (1.2,10.3);
+\foreach \y in {2.7,3.9,...,9.9} {\draw[fill=white, line width=1pt] (1.35,\y) circle (0.15);}
+\foreach \y in {2.1,2.7,...,9.9} {\draw[line width=0.8pt] (1.2,\y) -- ++(-0.22,-0.18);}
+
+% radii (mm)
+\foreach \r/\t in {\Ri/1.0, \Rc/1.2, \Ro/1.357} {\draw[StyleGray, line width=0.6pt] ($(O)+(\r,-0.55)$) -- ++(0,-0.25);}
+\node[anchor=north, font=\fontsize{16}{19}\selectfont] at ($(O)+(\Ri,-0.8)$) {1.0};
+\node[anchor=north, font=\fontsize{16}{19}\selectfont] at ($(O)+(\Rc,-0.8)$) {1.2};
+\node[anchor=north, font=\fontsize{16}{19}\selectfont] at ($(O)+(\Ro+0.25,-0.8)$) {1.357};
+\node[anchor=north east, font=\fontsize{16}{19}\selectfont] at ($(O)+(\Ri-0.6,-0.8)$) {$r$ (mm):};
+
+% prescribed radial displacement on the outer sphere
+\foreach \a in {12,34,56,78} {\draw[load] ($(O)+(\a:8.3)$) -- ($(O)+(\a:9.3)$);}
+\node at (9.0,8.9) {$u_r = U(t)$};
+
+% interface data
+\node[anchor=west, text=StyleOrange] at (10.7,5.6) {$\Gamma_c$:};
+\node[anchor=west, font=\fontsize{16}{19}\selectfont] at (10.7,4.9) {$N = S = 10$ MPa};
+\node[anchor=west, font=\fontsize{16}{19}\selectfont] at (10.7,4.2) {$G_c = 0.5$ J/m$^2$};
+
+% small 3D octant (x, y >= 0, z <= 0) seen from above: the three cut faces show the layers
+\begin{scope}[shift={(12.75,8.9)}, x={(1.13cm,0.65cm)}, y={(-1.13cm,0.65cm)}, z={(0cm,1.3cm)},
+              line width=0.8pt]
+  % face z = 0 (top)
+  \fill[StyleTintGray] plot[domain=0:90, samples=25] ({1.357*cos(\x)},{1.357*sin(\x)},0) -- (0,0,0) -- cycle;
+  \fill[StyleTintBlue] plot[domain=0:90, samples=25] ({1.2*cos(\x)},{1.2*sin(\x)},0) -- (0,0,0) -- cycle;
+  \fill[StyleLightGray] plot[domain=0:90, samples=25] ({cos(\x)},{sin(\x)},0) -- (0,0,0) -- cycle;
+  \draw[StyleOrange, line width=1.6pt] plot[domain=0:90, samples=25] ({1.2*cos(\x)},{1.2*sin(\x)},0);
+  \draw plot[domain=0:90, samples=25] ({1.357*cos(\x)},{1.357*sin(\x)},0) -- (0,0,0) -- cycle;
+  % face y = 0 (front right)
+  \fill[StyleTintGray] plot[domain=0:90, samples=25] ({1.357*cos(\x)},0,{-1.357*sin(\x)}) -- (0,0,0) -- cycle;
+  \fill[StyleTintBlue] plot[domain=0:90, samples=25] ({1.2*cos(\x)},0,{-1.2*sin(\x)}) -- (0,0,0) -- cycle;
+  \fill[StyleLightGray] plot[domain=0:90, samples=25] ({cos(\x)},0,{-sin(\x)}) -- (0,0,0) -- cycle;
+  \draw[StyleOrange, line width=1.6pt] plot[domain=0:90, samples=25] ({1.2*cos(\x)},0,{-1.2*sin(\x)});
+  \draw plot[domain=0:90, samples=25] ({1.357*cos(\x)},0,{-1.357*sin(\x)}) -- (0,0,0) -- cycle;
+  % face x = 0 (front left)
+  \fill[StyleTintGray] plot[domain=0:90, samples=25] (0,{1.357*cos(\x)},{-1.357*sin(\x)}) -- (0,0,0) -- cycle;
+  \fill[StyleTintBlue] plot[domain=0:90, samples=25] (0,{1.2*cos(\x)},{-1.2*sin(\x)}) -- (0,0,0) -- cycle;
+  \fill[StyleLightGray] plot[domain=0:90, samples=25] (0,{cos(\x)},{-sin(\x)}) -- (0,0,0) -- cycle;
+  \draw[StyleOrange, line width=1.6pt] plot[domain=0:90, samples=25] (0,{1.2*cos(\x)},{-1.2*sin(\x)});
+  \draw plot[domain=0:90, samples=25] (0,{1.357*cos(\x)},{-1.357*sin(\x)}) -- (0,0,0) -- cycle;
+\end{scope}
+\node[font=\fontsize{16}{19}\selectfont] at (12.75,6.85) {3D octant};
+\end{tikzpicture}
+\end{document}

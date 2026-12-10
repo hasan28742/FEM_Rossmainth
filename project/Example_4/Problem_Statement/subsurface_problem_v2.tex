@@ -1,0 +1,207 @@
+% =============================================================================
+% subsurface_problem_v2.tex
+% Purpose : Example 4 problem statement: a natural fracture in Mowry Shale under
+%           triaxial loading, solved with the finite element method (Camanho law on
+%           the fracture). Taken from Mollah (2026), M.S. thesis, Ch. 3--4.
+%           Pages are slide sized: every figure from ../Figures is included at 100%
+%           (slide box "full" 12.0 x 5.9 in or "left" 7.2 x 5.9 in), text is 20 pt.
+% Tool    : LaTeX, Academic_Style_Kit Preamble (copied as Preamble.tex)
+% Inputs  : Preamble.tex, references.bib, table_inputs_v2.tex, table_derived_v2.tex
+%           (from make_tables_v2.py), ../Figures/fig_field_to_lab_v3.pdf,
+%           fig_model_sketch_v4.pdf, fig_loading_steps_v2.pdf,
+%           fig_interface_law_v2.pdf, jaeger_u_curve_v2.pdf
+% Build   : pdflatex, bibtex, pdflatex, pdflatex (subsurface_problem_v2)
+% Output  : subsurface_problem_v2.pdf
+% Change  : Table 1 on its own full-width page (it overran Table 2 in v1); Table 2
+%           and the mesh note on the next page
+% =============================================================================
+\documentclass[12pt]{article}
+\input{Preamble}
+\usepackage[paperwidth=13.333in,paperheight=8.0in,
+            left=0.6665in,right=0.6665in,top=0.36in,bottom=0.30in]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\graphicspath{{../Figures/}}
+
+% 20 pt body, 16 pt captions and tables (slide sizes, Guides/Slides.md)
+\newcommand{\bodyfont}{\fontsize{20}{25}\selectfont}
+\newcommand{\smallfont}{\fontsize{16}{19}\selectfont}
+\DeclareCaptionFont{capfont}{\fontsize{16}{19}\selectfont}
+\captionsetup{font=capfont,labelfont={capfont,bf},skip=4pt,justification=centering}
+\setlist[itemize]{label=$\bullet$,leftmargin=1.1em,itemsep=6pt,topsep=4pt}
+\newcommand{\pagehead}[1]{%
+  {\fontsize{26}{30}\selectfont\bfseries #1\par}\vspace{2pt}%
+  {\color{StyleDarkGray}\hrule height 0.8pt}\vspace{8pt}}
+\newcommand{\jump}[1]{[\![#1]\!]}
+\newcommand{\Gc}{\Gamma_{c}}
+
+\begin{document}
+\bodyfont
+
+% ---------------------------------------------------------------- page 1
+\pagehead{Example 4: A natural fracture in shale under triaxial loading}
+\begin{center}
+\includegraphics{fig_field_to_lab_v3.pdf}
+\captionof{figure}{A hydraulic fracture meets a natural fracture 2.3~km deep in the
+Mowry Shale; a core with that fracture is loaded in a triaxial test
+\citep{mollah2026thesis,dabbaghi2024experimental}. Not to scale.}
+\label{fig:field}
+\end{center}
+
+\newpage
+% ---------------------------------------------------------------- page 2
+\pagehead{The 2D finite element model}
+\begin{center}
+\includegraphics{fig_model_sketch_v4.pdf}
+\captionof{figure}{Plane strain section of the shale block. Two blocks $\Omega_1$,
+$\Omega_2$ meet on the fracture $\Gc$, where the mesh is split and the nodes are
+doubled. Heights follow the thesis meshes \citep{mollah2026thesis}.}
+\label{fig:model}
+\end{center}
+
+\newpage
+% ---------------------------------------------------------------- page 3
+\pagehead{Two-step triaxial loading}
+\begin{center}
+\includegraphics{fig_loading_steps_v2.pdf}
+\captionof{figure}{Step 1 confines the block; Step 2 shortens it by 1.5\,\% while
+$P_c$ holds the sides. Point D is pinned against rigid motion
+\citep{mollah2026thesis}.}
+\label{fig:loading}
+\end{center}
+
+\newpage
+% ---------------------------------------------------------------- page 4
+\pagehead{The fracture law}
+\begin{center}
+\includegraphics{fig_interface_law_v2.pdf}
+\captionof{figure}{Left: Camanho bilinear law
+\citep{camanho2003numerical,camanho2002mixed}. Right: its onset ignores the normal
+stress; friction carries the compression after debonding.}
+\label{fig:law}
+\end{center}
+
+\newpage
+% ---------------------------------------------------------------- page 5
+\pagehead{Data}
+\begin{center}
+\captionof{table}{Inputs, from the thesis \citep{mollah2026thesis} except $P_c$
+\citep{dabbaghi2024experimental}.}
+\label{tab:inputs}
+\smallfont\renewcommand{\arraystretch}{1.12}
+\input{table_inputs_v2.tex}
+\end{center}
+
+\newpage
+% ---------------------------------------------------------------- page 5b
+\pagehead{Derived quantities and mesh size}
+\begin{center}
+\captionof{table}{Derived from Table~\ref{tab:inputs}: onset jump $\delta^0=\sigma_s/K$,
+failure jump $\delta^f=2G_c/\sigma_s$, cohesive zone length
+$\ell_{cz}=EG_c/\sigma_s^2$ \citep{turon2007engineering}.}
+\label{tab:derived}
+\smallfont\renewcommand{\arraystretch}{1.25}
+\input{table_derived_v2.tex}
+\end{center}
+\vspace{18pt}
+\begin{itemize}
+  \item Mesh on $\Gc$: about 10 elements in $\ell_{cz}$, so $h\approx2$~mm for
+        $\sigma_s=5$~MPa and $h\approx0.08$~mm for 25~MPa.
+  \item $\sigma_s=50$~MPa breaks the bilinear law ($\delta^f<\delta^0$); the thesis
+        treats it as the brittle limit.
+\end{itemize}
+
+\newpage
+% ---------------------------------------------------------------- page 6
+\pagehead{Equations}
+\textbf{Blocks} $\Omega_1$, $\Omega_2$ (plane strain):
+\begin{equation}
+  \nabla\cdot\bm{\sigma}=\bm{0},\qquad
+  \bm{\sigma}=\underbrace{\mathbb{C}(E,\nu):\bm{\varepsilon}(\bm{u})}_{\text{linear elastic rock}} .
+  \label{eq:bulk}
+\end{equation}
+\textbf{Fracture} $\Gc$, jump $\bm{\delta}=\jump{\bm{u}}=\bm{u}^{+}-\bm{u}^{-}$, normal part $\delta_n$:
+\begin{equation}
+  \bm{\sigma}\bm{n}=
+  \underbrace{(1-d)\,K\,\bm{\delta}}_{\text{Camanho}}
+  +\underbrace{k_n\langle-\delta_n\rangle\,\bm{n}}_{\text{contact}}
+  +\underbrace{\bm{t}_{\mathrm{fr}}}_{\|\bm{t}_{\mathrm{fr}}\|\le\mu\,|t_N|},
+  \qquad
+  d=\frac{\delta_m^f(\delta_m^{\max}-\delta_m^0)}{\delta_m^{\max}(\delta_m^f-\delta_m^0)} .
+  \label{eq:interface}
+\end{equation}
+\textbf{Weak form}: find $\bm{u}$ with the prescribed edge displacements such that, for
+every $\bm{v}$ vanishing there,
+\begin{equation}
+  \underbrace{\int_{\Omega_1\cup\Omega_2}\bm{\sigma}(\bm{u}):\bm{\varepsilon}(\bm{v})\,d\Omega}_{\text{blocks}}
+  +\underbrace{\int_{\Gc}\bm{t}\big(\jump{\bm{u}}\big)\cdot\jump{\bm{v}}\,d\Gamma}_{\text{fracture}}
+  =-\underbrace{\int_{\Gamma_P}P_c\,\bm{n}\cdot\bm{v}\,d\Gamma}_{\text{confinement}} .
+  \label{eq:weak}
+\end{equation}
+{\smallfont In \eqref{eq:interface} the Camanho normal part acts only in opening
+($\delta_n>0$); $\Gamma_P$ is the part of the boundary loaded by $P_c$
+(Figure~\ref{fig:loading}).}
+
+\newpage
+% ---------------------------------------------------------------- page 7
+\pagehead{What the finite element model must reproduce}
+\begin{minipage}[c]{7.2in}\centering
+\includegraphics{jaeger_u_curve_v2.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{4.5in}
+\captionof{figure}{Jaeger's single plane of weakness \citep{jaeger1979fundamentals}:
+$\sigma_1-\sigma_3=\dfrac{2(\sigma_s+\mu P_c)}{\sin2\theta\,(1-\mu/\tan\theta)}$.
+Circles: planned runs.}
+\label{fig:jaeger}
+\vspace{10pt}
+\begin{itemize}
+  \item Peak $\sigma_1-\sigma_3$ for each $\theta$.
+  \item Slip and damage $d$ along $\Gc$.
+  \item Video: the upper block slides at $\theta=45^\circ$.
+\end{itemize}
+\end{minipage}
+
+\newpage
+% ---------------------------------------------------------------- page 8
+\pagehead{Scope}
+\begin{minipage}[t]{0.31\linewidth}
+\textbf{In the model}
+\begin{itemize}
+  \item Elastic rock
+  \item Camanho law, contact, friction on $\Gc$
+  \item 2D plane strain
+  \item $\sigma_s=5$ and 25~MPa
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.31\linewidth}
+\textbf{Left out (thesis has it)}
+\begin{itemize}
+  \item Bulk damage (Simo--Ju)
+  \item Pore pressure (Biot)
+  \item 3D cube
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.33\linewidth}
+\textbf{Watch out}
+\begin{itemize}
+  \item Plane strain: $\sigma_2\neq P_c$.
+  \item $\sigma_s=50$~MPa: $\delta^f<\delta^0$ (Table~\ref{tab:derived}).
+  \item MOOSE before issue 33901: a closed $\Gc$ dissipates $\sqrt{2}\,G_c$ in mode II
+        \citep{moose2026issue33901}.
+\end{itemize}
+\end{minipage}
+
+\vfill
+{\smallfont\textbf{Code}: MOOSE \citep{giudicelli2024moose}, \texttt{BiLinearMixedModeTraction}
+on $\Gc$; setup as in the thesis \citep{mollah2026thesis}.}
+
+\newpage
+% ---------------------------------------------------------------- page 9
+\pagehead{References}
+{\smallfont
+\renewcommand{\section}[2]{}
+\bibliography{references}
+}
+
+\end{document}

@@ -1,0 +1,55 @@
+% ex2_real_v2.tex : Example 2, real problem. A particle-filled material (coated particles in a matrix)
+% pulled on all sides; zoom on one particle where the coating/matrix interface debonds.
+% Build: see make_sketches_v1.sh. Size: 5.85 x 5.3 in (slide "half" area). Changes: v2 moves the
+% particle next to the highlighted one (it touched the zoom circle) and closes the gap ends cleanly.
+\input{sketch_preamble_v1}
+\begin{document}
+\begin{tikzpicture}
+\canvas
+\heading{Real problem: particle debonding}{the matrix lets go of a coated particle}
+
+% ---- material block with coated particles ----
+\fill[StyleTintGray] (1.2,3.0) rectangle (7.2,9.0);
+\foreach \x/\y in {2.0/3.9, 3.4/4.4, 4.9/3.7, 6.5/3.75, 2.3/5.6, 4.0/6.0, 5.6/5.0, 6.5/6.4,
+                   1.9/7.3, 3.3/7.8, 4.8/7.4, 6.2/8.2, 4.4/8.5} {
+  \fill[StyleTintBlue] (\x,\y) circle (0.42);
+  \fill[StyleGray] (\x,\y) circle (0.31);
+  \draw[line width=0.6pt] (\x,\y) circle (0.42);
+}
+\draw (1.2,3.0) rectangle (7.2,9.0);
+% pulled on all sides
+\foreach \y in {4.2,6.0,7.8} {\draw[load] (1.1,\y) -- (0.3,\y); \draw[load] (7.3,\y) -- (8.1,\y);}
+\foreach \x in {2.4,4.2,6.0} {\draw[load] (\x,9.1) -- (\x,9.9); \draw[load] (\x,2.9) -- (\x,2.1);}
+
+% ---- zoom on one particle ----
+\coordinate (Z) at (11.3,6.0);
+\draw[StyleDarkGray, line width=0.9pt] (5.6,5.0) circle (0.62);
+\draw[StyleDarkGray, line width=0.9pt] (5.75,5.6) -- ($(Z)+(-0.9,2.86)$);
+\draw[StyleDarkGray, line width=0.9pt] (5.75,4.4) -- ($(Z)+(-0.9,-2.86)$);
+\begin{scope}
+  \clip (Z) circle (3.0);
+  \fill[StyleTintGray] (Z) circle (3.0);
+  % debond gaps (white) between the coating and the matrix
+  \fill[white] ($(Z)+(25:2.25)$) arc (25:155:2.25) -- ($(Z)+(155:2.55)$) arc (155:25:2.55) -- cycle;
+  \fill[white] ($(Z)+(205:2.25)$) arc (205:335:2.25) -- ($(Z)+(335:2.55)$) arc (335:205:2.55) -- cycle;
+  \draw[line width=0.8pt] ($(Z)+(25:2.25)$) -- ($(Z)+(25:2.55)$) arc (25:155:2.55) -- ($(Z)+(155:2.25)$);
+  \draw[line width=0.8pt] ($(Z)+(205:2.25)$) -- ($(Z)+(205:2.55)$) arc (205:335:2.55) -- ($(Z)+(335:2.25)$);
+  \fill[StyleTintBlue] (Z) circle (2.25);
+  \draw (Z) circle (2.25);
+  \fill[StyleGray] (Z) circle (1.8);
+  \draw (Z) circle (1.8);
+\end{scope}
+\draw[StyleDarkGray, line width=1.2pt] (Z) circle (3.0);
+\node at (Z) {particle};
+\draw[leader] ($(Z)+(-40:2.05)$) -- (13.5,2.6);
+\node[anchor=north east] at (14.7,2.6) {coating};
+\draw[leader] ($(Z)+(235:2.78)$) -- (9.2,2.6);
+\node[anchor=north] at (9.2,2.6) {matrix};
+\draw[leader] ($(Z)+(120:2.4)$) -- (9.6,9.5);
+\node[anchor=south, text=StyleOrange] at (9.6,9.5) {debond};
+
+% applications
+\node[anchor=west, font=\fontsize{16}{19}\selectfont] at (0.35,1.25) {particle composites, solid propellants,};
+\node[anchor=west, font=\fontsize{16}{19}\selectfont] at (0.35,0.5) {nuclear fuel (TRISO particles)};
+\end{tikzpicture}
+\end{document}

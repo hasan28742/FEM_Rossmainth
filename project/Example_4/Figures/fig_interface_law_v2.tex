@@ -1,0 +1,84 @@
+% =============================================================================
+% fig_interface_law_v2.tex
+% Purpose : Example 4 slide figure 4. The fracture law on Gamma_c.
+%           (a) Camanho bilinear traction-separation law (schematic).
+%           (b) Shear strength vs. compressive normal stress for sigma_s = 5 MPa,
+%               mu = 0.15: Camanho onset tau = sigma_s (compression ignored),
+%               friction after debonding tau = mu sigma_n, and the Mohr-Coulomb
+%               reference tau = sigma_s + mu sigma_n used by Jaeger's criterion.
+% Tool    : LaTeX + TikZ (standalone), Academic_Style_Kit fonts and palette
+% Size    : slide box "full", 12.0 x 5.9 in (bounding box + 2 pt border), 18 pt text
+% Inputs  : sigma_s = 5 MPa, mu = 0.15, P_c = 23.4 MPa (Mollah 2026, thesis Ch. 4);
+%           law: Camanho et al. (2003), Camanho and Davila (2002)
+% Change vs v1: (1-d)K label moved off its line; intact label below the blue line;
+%               sigma_n axis label centered under the ticks
+% Outputs : fig_interface_law_v2.pdf ; PNG: pdftoppm -r 300 -png -singlefile
+% =============================================================================
+\documentclass[border=2pt]{standalone}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage{bm}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{StyleBlue}{HTML}{1565C0}
+\definecolor{StyleOrange}{HTML}{E65100}
+\definecolor{StyleRed}{HTML}{B71C1C}
+\definecolor{StyleGreen}{HTML}{2E7D32}
+\definecolor{StyleDarkGray}{HTML}{424242}
+\definecolor{StyleGray}{HTML}{9E9E9E}
+\definecolor{StyleTintBlue}{HTML}{E3F2FD}
+
+\begin{document}
+\fontsize{18}{22}\selectfont
+\begin{tikzpicture}[x=1in,y=1in,
+    axis/.style={-{Stealth[length=7pt,width=6pt]},line width=1.1pt}]
+  \useasboundingbox (0,0) rectangle (11.944,5.844);
+
+  % ------------------------------------------------ (a) bilinear law (schematic)
+  \def\ox{0.75}\def\oy{0.95}
+  \def\dz{0.70}\def\df{4.20}\def\ss{3.40}
+  \fill[StyleTintBlue] (\ox,\oy) -- (\ox+\dz,\oy+\ss) -- (\ox+\df,\oy) -- cycle;
+  \draw[axis] (\ox,\oy) -- (\ox+\df+0.55,\oy) node[anchor=north,inner sep=3pt] {$\delta$};
+  \draw[axis] (\ox,\oy) -- (\ox,\oy+\ss+0.75) node[anchor=east,inner sep=3pt] {$\tau$};
+  \draw[StyleBlue,line width=2.8pt] (\ox,\oy) -- (\ox+\dz,\oy+\ss) -- (\ox+\df,\oy);
+  % unloading along the degraded stiffness
+  \coordinate (U) at ($(\ox+\dz,\oy+\ss)!0.45!(\ox+\df,\oy)$);
+  \draw[StyleDarkGray,dashed,line width=1.4pt] (U) -- (\ox,\oy);
+  \node[anchor=south east,StyleDarkGray] at ($(\ox,\oy)!0.62!(U)+(-0.02,0.06)$) {$(1-d)K$};
+  % labels
+  \draw[StyleGray,dotted,line width=1.0pt] (\ox,\oy+\ss) -- (\ox+\dz,\oy+\ss) -- (\ox+\dz,\oy);
+  \node[anchor=east] at (\ox-0.04,\oy+\ss) {$\sigma_s$};
+  \node[anchor=north] at (\ox+\dz,\oy-0.04) {$\delta^0$};
+  \node[anchor=north] at (\ox+\df,\oy-0.04) {$\delta^f$};
+  \node[anchor=east] at (\ox+0.33,\oy+1.75) {$K$};
+  \node[StyleBlue] at (\ox+1.55,\oy+0.85) {$G_c$};
+  \node[font=\bfseries] at (\ox+2.40,5.55) {Camanho law on $\Gamma_c$};
+
+  % ------------------------------------------------ (b) shear strength vs compression
+  % scales: sigma_n 0..50 MPa -> 0..4.5 in ; tau 0..14 MPa -> 0..3.9 in
+  \def\bx{7.05}\def\by{0.95}
+  \def\sx{0.09}\def\sy{0.27857}
+  \draw[axis] (\bx,\by) -- (\bx+4.5+0.30,\by);
+  \node[anchor=north] at (\bx+2.25,\by-0.40) {$\sigma_n$ (MPa), compression};
+  \draw[axis] (\bx,\by) -- (\bx,\by+3.9+0.35) node[anchor=east,inner sep=3pt] {$\tau$ (MPa)};
+  % confinement level
+  \draw[StyleGray,dotted,line width=1.2pt] (\bx+23.4*\sx,\by) -- (\bx+23.4*\sx,\by+3.9);
+  \node[anchor=north] at (\bx+23.4*\sx,\by-0.04) {$P_c=23.4$};
+  \node[anchor=north] at (\bx,\by-0.04) {0};
+  \node[anchor=north] at (\bx+50*\sx,\by-0.04) {50};
+  \node[anchor=east] at (\bx-0.04,\by+5*\sy) {5};
+  % Mohr-Coulomb reference (Jaeger): tau = sigma_s + mu sigma_n
+  \draw[StyleGray,dashed,line width=2.0pt] (\bx,\by+5*\sy) -- (\bx+50*\sx,\by+12.5*\sy);
+  \node[StyleGray,anchor=south east] at (\bx+50*\sx,\by+12.5*\sy+0.05) {$\sigma_s+\mu\,\sigma_n$};
+  % Camanho onset: tau = sigma_s, independent of sigma_n
+  \draw[StyleBlue,line width=2.8pt] (\bx,\by+5*\sy) -- (\bx+50*\sx,\by+5*\sy);
+  \node[StyleBlue,anchor=north west] at (\bx+0.10,\by+5*\sy-0.06) {intact: $\tau=\sigma_s$};
+  % friction after debonding: tau = mu sigma_n
+  \draw[StyleDarkGray,line width=2.8pt] (\bx,\by) -- (\bx+50*\sx,\by+7.5*\sy);
+  \node[StyleDarkGray,anchor=north west] at (\bx+30*\sx,\by+4.0*\sy) {debonded: $\tau=\mu\,\sigma_n$};
+  \node[font=\bfseries] at (\bx+2.35,5.55) {Shear strength under compression};
+\end{tikzpicture}
+\end{document}
