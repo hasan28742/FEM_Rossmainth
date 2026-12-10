@@ -1,0 +1,5 @@
+example,interface,mesh,check
+1. Mixed-mode bending,$K=10^{6}$ N/mm$^3$; $N=S=10$--100 MPa; $G_{\mathrm{Ic}}=G_{\mathrm{IIc}}=0.5$ N/mm,"24,720 Q4 (2D); 29,664 hex (3D)",$P=88.8$ N at $\delta=5$ mm; LEFM 87.7 N
+2. Coated particle,$K=2\times10^{7}$ N/mm$^3$; $N=S=10$ MPa; $G_{c}=0.5$ J/m$^2$,"16,384 hex (octant)",Peak 230.6 N; 1D model 230.8 N
+3. Coating thermal shock,"$K=1.2\times10^{7}$ N/mm$^3$; $N=S=196.5$ MPa; $G_{\mathrm{Ic}},G_{\mathrm{IIc}}=60,240$ J/m$^2$","5,880 Q4 (2D)","Onset at the free edge, where the test cracks"
+4. Shale natural fracture,$K=10^{4}$ N/mm$^3$; $N=S=5$ MPa; $G_c=50$ J/m$^2$; $\mu=0.15$,3D thesis mesh,Peak 53.26 MPa; thesis curve within 0.19 MPa

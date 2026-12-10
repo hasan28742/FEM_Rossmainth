@@ -1,0 +1,296 @@
+% report_v11.tex : MATH 6660 final project write-up (at most 5 pages).
+% Topic   : Camanho's bilinear mixed-mode cohesive law (Camanho, Davila and de Moura 2003),
+%           its finite element formulation, and four MOOSE simulations (project Examples 1 to 4).
+% Build   : ./build_report_v11.sh   (pdflatex, bibtex, pdflatex, pdflatex; logs in Build_Logs/)
+% Inputs  : Preamble.tex (copy of Academic_Style_Kit/Templates/LaTeX/Preamble.tex, unchanged),
+%           references_v2.bib, Figures/*.pdf, Tables/table_examples_v3.tex.
+% Style   : Times 12 pt (newtx), 1 in margins, letter paper.
+% Changes : v11 fixes overlapping labels in Figure 1 (axis label on the right, (1-d)K with a
+%           leader line, G_c inside the triangle, n_n arrow on the left of panel b) and names
+%           the mortar object of Example 4 (BilinearMixedModeCohesiveZoneModel; v10 said all
+%           runs use BiLinearMixedModeTraction).
+%           v10 fits 5 pages (v9 ran to 6 by two reference lines): shorter lever sentence in
+%           Example 1, no extra space between references.
+%           v9 (ran to 6 by two reference lines): orphan words removed from
+%           the Figure 3 caption and the conclusion, Example 4 and the future work tighter.
+%           v8 (ran to 6 by two references): shorter captions for Figures 2
+%           and 3, one clause less in Section 5, a shorter conclusion.
+%           v7 (ran to 6 by two references): the viscous update and the
+%           softening slope are derived inline instead of in displays.
+%           v6 (ran to 6 by four references): figures slightly smaller, five
+%           sentences shortened, and references_v2.bib (no duplicate URL for the MOOSE issue).
+%           v5 (ran to 6): the Jaeger-gap sentence of Section 5 is dropped (it
+%           needs an explanation the page limit does not allow), the introduction and Section 5
+%           are tighter, and the B--K criterion is cited through Camanho et al. only.
+%           v4 (ran to 6): the coating sketch is dropped and the coating frame
+%           joins the bending figure as panel (c); Table 1 loses its problem column (v3 table);
+%           Figure 1 is shorter; the text is trimmed further (same derivations and numbers).
+%           v3 fits 5 pages (v2 ran to 7): the particle and shale frames share one figure,
+%           the sketch figures are smaller, the example paragraphs keep the result and one
+%           finite element lesson each, the formulation and compression prose is condensed
+%           (same derivations), and three secondary citations (Example 3 and 4 data sources)
+%           are dropped. v1 ran to 11 pages, v2 to 7.
+\documentclass[12pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\input{Preamble}
+
+% ---- notation (same macros as ../Math_Slides/strong_to_weak_v7.tex) ----
+\newcommand{\uu}{\bm{u}}
+\newcommand{\vtest}{\bm{v}}
+\newcommand{\sig}{\bm{\sigma}}
+\newcommand{\eps}{\bm{\varepsilon}}
+\newcommand{\nhat}{\hat{\bm{n}}}
+\newcommand{\nN}{\hat{\bm{n}}_{\mathrm{n}}}
+\newcommand{\nT}{\hat{\bm{n}}_{\mathrm{t}}}
+\newcommand{\tb}{\bar{\bm{t}}}
+\newcommand{\bb}{\bm{b}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\Gc}{\Gamma_{\mathrm{c}}}
+\newcommand{\dO}{\,\mathrm{d}\Omega}
+\newcommand{\dG}{\,\mathrm{d}\Gamma}
+\newcommand{\jump}[1]{[\![#1]\!]}
+\newcommand{\dm}{\delta_{\mathrm{m}}}
+\newcommand{\dn}{\delta_{\mathrm{n}}}
+\newcommand{\ds}{\delta_{\mathrm{s}}}
+\newcommand{\GIc}{G_{\mathrm{Ic}}}
+\newcommand{\GIIc}{G_{\mathrm{IIc}}}
+
+\setlength{\abovedisplayskip}{5pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{5pt plus 2pt minus 2pt}
+\setlength{\abovedisplayshortskip}{2pt plus 2pt}
+\setlength{\belowdisplayshortskip}{4pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 3pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\bibsep}{0pt}
+\renewcommand{\bibfont}{\footnotesize}
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{-1.4ex plus -0.4ex minus -0.2ex}{0.6ex}{\normalfont\large\bfseries\raggedright}}
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}{0.6ex plus 0.3ex minus 0.2ex}{-0.6em}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Cohesive Zone Modeling of Interface Fracture}\\[2pt]
+Camanho's mixed-mode law, its finite element formulation, and four MOOSE simulations\\[2pt]
+Md Mahmudul Hasan Mollah \quad$\cdot$\quad MATH 6660 Final Project, Fall 2026
+\end{center}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Interface cracks control the failure of laminates, coatings, particle composites, and fractured rock. A cohesive zone model (CZM) lets the displacement jump across a known crack surface $\Gc$ and relates the traction on $\Gc$ to the jump. \citet{camanho2003numerical}, the journal version of \citet{camanho2002mixed}, built a bilinear mixed-mode law from a quadratic onset criterion, the Benzeggagh--Kenane (B--K) propagation criterion, and one damage variable; the open-source finite element framework MOOSE implements it \citep{giudicelli2024moose}. This report derives the law and its finite element formulation, runs four simulations, and examines the law under compression.
+
+% =====================================================================
+\section{Camanho's bilinear mixed-mode law}
+\label{sec:law}
+
+\paragraph{Jump and traction.}
+Let $\nN$ be the unit normal of $\Gc$, pointing from $\Omega^-$ into $\Omega^+$. The jump, the opening $\dn$, the sliding $\ds$, and the mixed-mode jump $\dm$ are
+\begin{equation}
+\bm\delta=\jump{\uu}=\uu^+-\uu^-,\qquad
+\dn=\bm\delta\cdot\nN,\qquad
+\ds=\big|\bm\delta-\dn\nN\big|,\qquad
+\dm=\sqrt{\langle\dn\rangle^2+\ds^2},
+\label{eq:jump}
+\end{equation}
+with $\langle x\rangle=\max(x,0)$ and the mode ratio $\beta=\ds/\dn$. One penalty stiffness $K$ acts in opening and sliding, reduced by the damage $d\in[0,1]$:
+\begin{equation}
+t_{\mathrm n}=(1-d)K\dn\ \ (\dn>0),\qquad t_{\mathrm n}=K\dn\ \ (\dn\le0),\qquad t_{\mathrm s}=(1-d)K\ds .
+\label{eq:traction}
+\end{equation}
+A closed interface keeps the full normal stiffness (no interpenetration), the law's only response to compression.
+
+\paragraph{Onset.}
+Damage starts when the tractions reach the quadratic criterion with normal and shear strengths $N$ and $S$:
+\begin{equation}
+\big(\langle t_{\mathrm n}\rangle/N\big)^2+\big(t_{\mathrm s}/S\big)^2=1 .
+\label{eq:onset}
+\end{equation}
+At fixed $\beta$, \eqref{eq:jump} gives $\dn=\dm/\sqrt{1+\beta^2}$ and $\ds=\beta\dm/\sqrt{1+\beta^2}$. With these and $d=0$ in \eqref{eq:traction}, \eqref{eq:onset} becomes
+\begin{equation}
+\frac{K^2\dm^2}{1+\beta^2}\Big(\frac1{N^2}+\frac{\beta^2}{S^2}\Big)=1
+\;\;\Longrightarrow\;\;
+\dm^0=\delta_{\mathrm n}^0\,\delta_{\mathrm s}^0\sqrt{\frac{1+\beta^2}{(\delta_{\mathrm s}^0)^2+(\beta\,\delta_{\mathrm n}^0)^2}},
+\qquad \delta_{\mathrm n}^0=\frac NK,\ \ \delta_{\mathrm s}^0=\frac SK ,
+\label{eq:delta0}
+\end{equation}
+which reduces to $\delta_{\mathrm n}^0$ in pure opening ($\beta=0$) and to $\delta_{\mathrm s}^0$ in pure sliding or on a closed interface.
+
+\paragraph{Propagation and damage.}
+The fracture energy follows the B--K criterion with exponent $\eta$; the shear share of the energy is $\ds^2/\dm^2=\beta^2/(1+\beta^2)$ because opening and sliding obey \eqref{eq:traction} with the same $K$ and $d$. The area of the triangle in Figure~\ref{fig:law}a must equal $G_c$:
+\begin{equation}
+G_c=\GIc+(\GIIc-\GIc)\Big(\frac{\beta^2}{1+\beta^2}\Big)^{\eta},
+\qquad
+G_c=\tfrac12\,K\dm^0\,\dm^f
+\;\;\Longrightarrow\;\;
+\dm^f=\frac{2G_c}{K\dm^0}.
+\label{eq:deltaf}
+\end{equation}
+Between $\dm^0$ and $\dm^f$ the traction falls linearly from $K\dm^0$ to zero. Setting $(1-d)K\dm$ equal to this line and solving for $d$,
+\begin{equation}
+(1-d)K\dm=K\dm^0\,\frac{\dm^f-\dm}{\dm^f-\dm^0}
+\;\;\Longrightarrow\;\;
+d=\frac{\dm^f\,(\dm^{\max}-\dm^0)}{\dm^{\max}\,(\dm^f-\dm^0)},
+\label{eq:damage}
+\end{equation}
+with $\dm$ replaced by its largest value so far, $\dm^{\max}$, so damage never heals; unloading returns to the origin with slope $(1-d)K$. MOOSE can also lag the damage, $\zeta\dot d_v=d-d_v$: backward Euler over a load step, $\zeta(d_v^{\,k}-d_v^{\,k-1})/\Delta t=d^{\,k}-d_v^{\,k}$, gives $d_v^{\,k}=\big(d^{\,k}+(\zeta/\Delta t)\,d_v^{\,k-1}\big)/(1+\zeta/\Delta t)$, which shrinks each damage increment, and its derivative, by $1+\zeta/\Delta t$.
+
+\begin{figure}[!t]
+\centering
+\begin{minipage}[b]{0.46\textwidth}\centering
+\begin{tikzpicture}[x=1in,y=0.66in,font=\small]
+  \fill[StyleTintBlue] (0,0) -- (0.4,0.95) -- (2.0,0) -- cycle;
+  \draw[-{Stealth[length=5pt]},line width=0.7pt] (0,0) -- (2.2,0) node[right] {$\dm$};
+  \draw[-{Stealth[length=5pt]},line width=0.7pt] (0,0) -- (0,1.25) node[left] {$t$};
+  \draw[StyleBlue,line width=1.3pt] (0,0) -- (0.4,0.95) -- (2.0,0);
+  \draw[StyleBlue,dashed,line width=0.9pt] (0,0) -- (1.1,0.534);
+  \fill[StyleBlue] (1.1,0.534) circle (0.025);
+  \draw[StyleGray,dotted,line width=0.7pt] (0.4,0.95) -- (0.4,0);
+  \draw[StyleGray,dotted,line width=0.7pt] (0,0.95) -- (0.4,0.95);
+  \node[below] at (0.4,0) {$\dm^0$};
+  \node[below] at (2.0,0) {$\dm^f$};
+  \node[left] at (0,0.95) {$K\dm^0$};
+  \node[anchor=east] at (0.19,0.55) {$K$};
+  \draw[StyleDarkGray,line width=0.5pt] (0.75,0.364) -- (1.25,0.85);
+  \node[anchor=west] at (1.25,0.85) {$(1-d)K$};
+  \node at (1.3,0.14) {$G_c$};
+\end{tikzpicture}\\[1pt](a)
+\end{minipage}\hfill
+\begin{minipage}[b]{0.52\textwidth}\centering
+\begin{tikzpicture}[x=1in,y=0.66in,font=\small]
+  \fill[StyleTintBlue] (0,0) rectangle (1.2,0.5);
+  \fill[StyleTintOrange] (0,0.8) rectangle (1.2,1.3);
+  \draw[StyleDarkGray,line width=0.8pt] (0,0) rectangle (1.2,0.5);
+  \draw[StyleDarkGray,line width=0.8pt] (0,0.8) rectangle (1.2,1.3);
+  \draw[StyleRed,line width=1.8pt] (0,0.5) -- (1.2,0.5);
+  \draw[StyleRed,line width=1.8pt] (0,0.8) -- (1.2,0.8);
+  \foreach \x in {0,1.2} {\draw[StyleGray,dashed,line width=0.7pt] (\x,0.5) -- (\x,0.8);
+    \fill (\x,0.5) circle (0.03); \fill (\x,0.8) circle (0.03);}
+  \node at (0.6,0.25) {$\Omega^-$};
+  \node at (0.6,1.05) {$\Omega^+$};
+  \node[StyleRed] at (0.6,0.65) {$\Omega_c$};
+  \draw[StyleGray,-{Stealth[length=5pt]},line width=0.8pt] (-0.14,0.5) -- (-0.14,0.8) node[midway,left,black] {$\nN$};
+  \node[anchor=west,font=\footnotesize] at (1.3,1.0) {$\uu^+$: nodes of $\Omega^+$};
+  \node[anchor=west,font=\footnotesize] at (1.3,0.3) {$\uu^-$: nodes of $\Omega^-$};
+  \node[anchor=west,StyleRed,font=\footnotesize] at (1.3,0.65) {$\jump{\uu_h}=\uu^+-\uu^-$};
+\end{tikzpicture}\\[1pt](b)
+\end{minipage}
+\caption[Camanho's bilinear law and the interface element]{Camanho's bilinear law and the interface element. (a) Traction against the mixed-mode jump; the area is $G_c$. (b) Each block keeps its own nodes on $\Gc$; the zero-thickness element $\Omega_c$ (drawn opened) joins facing node pairs.}
+\label{fig:law}
+\end{figure}
+
+% =====================================================================
+\section{Finite element formulation}
+\label{sec:fem}
+
+\paragraph{Strong and weak form.}
+Quasi-static small-strain elasticity holds on each side of $\Gc$, with body force $\bb$, traction $\tb$ on $\Gamma_t$, prescribed displacement on $\Gamma_u$, and the force balance of a zero-thickness slice on $\Gc$:
+\begin{equation}
+-\nabla\cdot\sig=\bb,\ \ \sig=\CC:\eps(\uu)\ \text{ in }\Omega^\pm;\qquad
+\sig\nhat=\tb\ \text{ on }\Gamma_t;\qquad
+\sig^+\nN=\sig^-\nN=\bm t(\jump{\uu})\ \text{ on }\Gc .
+\label{eq:strong}
+\end{equation}
+Multiply the first equation by a test function $\vtest$ that vanishes on $\Gamma_u$ and may jump across $\Gc$, integrate over $\Omega^+$, and apply the divergence theorem:
+\begin{equation}
+\int_{\Omega^+}\sig:\nabla\vtest\dO-\int_{\partial\Omega^+}(\sig\nhat)\cdot\vtest\dG=\int_{\Omega^+}\bb\cdot\vtest\dO .
+\label{eq:ibp}
+\end{equation}
+On $\Gc$ the outward normal of $\Omega^+$ is $\nhat=-\nN$, so by \eqref{eq:strong} the $\Gc$ part of the boundary term is $+\int_{\Gc}\bm t\cdot\vtest^+\dG$; on $\Omega^-$ the outward normal is $+\nN$ and the same steps give $-\int_{\Gc}\bm t\cdot\vtest^-\dG$. Adding the two blocks, with $\sig:\nabla\vtest=\sig:\eps(\vtest)$ for a symmetric $\sig$ and $\vtest^+-\vtest^-=\jump{\vtest}$:
+\begin{equation}
+\underbrace{\int_{\Omega^+\cup\,\Omega^-}\sig(\uu):\eps(\vtest)\dO}_{\text{bulk}}
++\underbrace{\int_{\Gc}\bm t(\jump{\uu})\cdot\jump{\vtest}\dG}_{\text{interface}}
+=\underbrace{\int_{\Omega^+\cup\,\Omega^-}\bb\cdot\vtest\dO+\int_{\Gamma_t}\tb\cdot\vtest\dG}_{\text{external work}}
+\quad\forall\,\vtest\in V,
+\label{eq:weak}
+\end{equation}
+with $V=\{\vtest\in H^1(\Omega^+)\text{ and }H^1(\Omega^-)\text{ separately},\ \vtest=\bm0\text{ on }\Gamma_u\}$. Compared with elasticity, the space is broken along $\Gc$ and one term is new; it is nonlinear in $\uu$ through $d$ and path dependent through $\dm^{\max}$, so \eqref{eq:weak} is solved in load steps.
+
+\paragraph{Discretization.}
+Each block keeps its own nodes on $\Gc$ (MOOSE splits a conforming mesh there). In a bulk element $\uu_h=\bm N^e\bm d^e$, $\eps(\uu_h)=\bm B^e\bm d^e$; an interface element $\Omega_c$ pairs two facing faces (Figure~\ref{fig:law}b), and with face shape functions $\bar{\bm N}$ and the rotation $\bm R=[\nN\ \nT]^{\top}$ its jump is $\bm\delta_h=\bm N^c\bm d^c$, $\bm N^c=\bm R\,[-\bar{\bm N}\ \ \bar{\bm N}]$. Galerkin's method turns \eqref{eq:weak} into a residual that Newton's method drives to zero in each load step,
+\begin{equation}
+\bm r(\bm d)=\sum_e\bm L^{e\top}\bm K^e\bm d^e+\sum_c\bm L^{c\top}\!\!\int_{\Omega_c}\!\bm N^{c\top}\bm t(\bm\delta_h)\dG-\bm F=\bm 0,\qquad
+\bm K\Delta\bm d=-\bm r,
+\label{eq:residual}
+\end{equation}
+with gather matrices $\bm L^e$, $\bm L^c$, $\bm K^e=\int\bm B^{e\top}\bm D\bm B^e\dO$, and tangent $\bm K=\sum\bm L^{e\top}\bm K^e\bm L^e+\sum\bm L^{c\top}\bm K^c\bm L^c$, $\bm K^c=\int_{\Omega_c}\bm N^{c\top}(\partial\bm t/\partial\bm\delta)\bm N^c\dG$ (Gauss points on the face).
+
+\paragraph{Penalty and loss of coercivity.}
+Before onset the interface term $K\int_{\Gc}\jump{\uu}\cdot\jump{\vtest}\dG$ is a penalty that enforces $\jump{\uu}=\bm0$ as $K\to\infty$; a large $K$ raises the condition number of $\bm K$, so \citet{turon2007engineering} take $K=\alpha E_3/t$ with $\alpha\ge50$. After onset in pure opening, \eqref{eq:damage} gives $t=K\dm^0(\dm^f-\dn)/(\dm^f-\dm^0)$, so $\mathrm dt/\mathrm d\dn=-K\dm^0/(\dm^f-\dm^0)<0$. The tangent form $a_T(\bm w,\vtest)=\int\eps(\bm w):\CC:\eps(\vtest)\dO+\int_{\Gc}\jump{\bm w}\cdot(\partial\bm t/\partial\bm\delta)\jump{\vtest}\dG$ then has a negative part, and the ellipticity bound $a_T(\bm w,\bm w)\ge\beta_*\|\bm w\|^2$ of Lecture~13 can fail: Lax--Milgram no longer guarantees a unique solution of the linearized step, the load path can snap back, and Newton can cycle. The runs below therefore use displacement control, small steps through softening, and, where needed, the lagged damage of Section~\ref{sec:law}, which divides the negative damage part of $\partial\bm t/\partial\bm\delta$ by $1+\zeta/\Delta t$.
+
+% =====================================================================
+\section{Simulations in MOOSE}
+\label{sec:examples}
+
+Examples 1 to 3 use the material BiLinearMixedModeTraction on a split mesh, Example 4 its mortar counterpart BilinearMixedModeCohesiveZoneModel (Table~\ref{tab:examples}). In this MOOSE version the mesh split puts the interface side set on both faces of $\Gc$; a law on that set counts $\Gc$ twice ($2G_c$, peak load $\times\sqrt2$).
+
+\begin{table}[!b]
+\centering
+\caption[The four simulations and their checks]{The four simulations: interface data, mesh, and the check against a reference.}
+\label{tab:examples}
+\footnotesize\renewcommand{\arraystretch}{1.1}
+\input{Tables/table_examples_v3.tex}
+\end{table}
+
+\paragraph{Example 1: mixed-mode bending.}
+The mixed-mode bending (MMB) test of \citet{park2012ppr} loads a pre-cracked two-arm beam through a lever (Figure~\ref{fig:mmb}a). A stiff lever bar tied to the beam keeps the test's force ratio under displacement control, so the run passes the peak without arc length. All four strengths rise along beam theory, peak, and join LEFM (Figure~\ref{fig:mmb}b). The 100~MPa peak, 126.8~N, is close to the 125~N of \citet{park2012ppr}; weaker interfaces, with process zones up to $EG_c/N^2=610$~mm, peak lower. An adaptive step that jumped across onset overshot the peak by 6\%; capping the step fixed it, refining the mesh did not.
+
+\begin{figure}[!t]
+\centering
+\begin{minipage}[b]{0.33\textwidth}\centering
+\includegraphics[width=\linewidth]{Figures/ex1_sim_v1.pdf}\\(a)
+\end{minipage}\hfill
+\begin{minipage}[b]{0.33\textwidth}\centering
+\includegraphics[width=\linewidth]{Figures/mmb_overlay_v2.pdf}\\(b)
+\end{minipage}\hfill
+\begin{minipage}[b]{0.28\textwidth}\centering
+\includegraphics[width=\linewidth]{Figures/tbc_animation_v4_last_frame.pdf}\\(c)
+\end{minipage}
+\caption[Mixed-mode bending and coating debonding]{Mixed-mode bending (a, b) and coating debonding (c). (a) Model with pre-crack $a_0$ and lever arm $c$. (b) Load $P$ against end opening $\delta$ for four strengths, with beam theory and LEFM (crack tip before and past the mid-span load). (c) Coating at 25~$^\circ$C: top-coat stress $\sigma_{xx}$ (jump $\times200$) and damage $d$ near the free edge.}
+\label{fig:mmb}
+\end{figure}
+
+\paragraph{Example 2: coated particle.}
+A particle with a stiff coating sits in a matrix shell pulled radially at its outer surface \citep{park2012ppr}, so the coating--matrix interface opens in mode~I everywhere at once and debonds in one event (Figure~\ref{fig:frames}a). There Newton cycled (Section~\ref{sec:fem}); computing $d$ from the previous step's jump, with small steps, fixed it. The 3D peak force (230.6~N) matches a 1D spherical model (230.8~N), and the debonded branch follows the Lam\'e solution (169.4 against 169.5~N).
+
+\begin{figure}[!t]
+\centering
+\begin{minipage}[b]{0.47\textwidth}\centering
+\includegraphics[width=\linewidth]{Figures/particle_v4_video_v3_last.pdf}\\(a)
+\end{minipage}\hfill
+\begin{minipage}[b]{0.47\textwidth}\centering
+\includegraphics[width=\linewidth]{Figures/t45s05_slip_v2_last.pdf}\\(b)
+\end{minipage}
+\caption[Particle debonding and fracture slip]{Particle debonding and fracture slip. (a) Particle at $U=0.3~\upmu$m: quarter section (displacements $\times500$) with the open gap; radial force against $U$ (3D $\times8$, 1D model, Lam\'e). (b) Shale block: mid-plane cut (displacements $\times10$, von Mises stress, damage $d$); $\sigma_1-\sigma_3$ against axial strain, this run and the thesis.}
+\label{fig:frames}
+\end{figure}
+
+\paragraph{Example 3: thermal shock of a turbine-blade coating.}
+A thermal barrier coating (0.35~mm ceramic top coat, 0.15~mm bond coat, 5.3~mm nickel substrate) is cooled from the burner-rig dwell to 25~$^\circ$C at 10~$^\circ$C/s, as in the test of \citet{kahraman2012lifetime}, with heat conduction coupled to plane-strain mechanics. The metal shrinks more than the ceramic, so the top coat ends in compression ($-423$~MPa) and the interface near the free edge is sheared while pressed closed: damage starts there at $t=38.6$~s and reaches $d>0.5$ over the last 0.20~mm (Figure~\ref{fig:mmb}c), the onset zone of the 1~mm edge crack the test shows after 1500 cycles.
+
+
+\paragraph{Example 4: a natural fracture in shale.}
+From the author's M.S. thesis \citep{mollah2026thesis}: a Mowry Shale block with a $45^\circ$ natural fracture, confined at 23.4~MPa and compressed axially, with contact, Coulomb friction, bulk damage, and pore pressure added. The run reproduces the thesis curve within 0.19~MPa (peak 53.26~MPa, Figure~\ref{fig:frames}b); the fracture stays closed, so its damage forms in compression and shear.
+
+% =====================================================================
+\section{The law under compression}
+\label{sec:compression}
+
+\paragraph{The closed branch.}
+For $\dn\le0$, $\dm^0=S/K$ and the energy should be $\GIIc$, so \eqref{eq:deltaf} gives $\dm^f=2\GIIc/S$, the $\beta\to\infty$ limit of the open branch. The report writes it as $\dm^f=\sqrt{(\delta_{\mathrm t1}^f)^2+(\delta_{\mathrm t2}^f)^2}$ \citep[eq.~40]{camanho2002mixed}; read literally with $\delta_{\mathrm t1}^f=\delta_{\mathrm t2}^f=2\GIIc/S$, it gives $\sqrt2\cdot2\GIIc/S$: a closed interface dissipates $\sqrt2\,\GIIc$. The MOOSE build used here does so (0.198~J/m$^2$ for $\GIIc=0.14$~J/m$^2$ in a single-element test); the error is fixed upstream \citep{moose2026issue33901}; Example~3, whose damage lies on the closed branch, enters $\GIIc/\sqrt2$ to compensate.
+
+\paragraph{No pressure dependence, no friction.}
+Criterion \eqref{eq:onset} uses $\langle t_{\mathrm n}\rangle$ and $G_c$ in \eqref{eq:deltaf} depends on $\beta$ only, so compression raises neither $S$ nor $\GIIc$, although it raises the mode~II toughness of laminates \citep{catalanotti2017effect}. Example~4 adds Coulomb friction at full strength from the start, whereas \citet{alfano2006combining} let the undamaged fraction $1-d$ carry the cohesive traction and the damaged fraction $d$ carry friction. \emph{Future work:} (i)~Use the continuous closed branch $\dm^f=2\GIIc/S$ of the upstream fix; (ii)~let $S$ and $\GIIc$ grow with $\langle-t_{\mathrm n}\rangle$, calibrated on \citet{catalanotti2017effect}; (iii)~adopt the friction split of \citet{alfano2006combining} and test Example~4 against the slip criterion of \citet{jaeger1979fundamentals}.
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+Camanho's law adds one term to the weak form, on a space broken along $\Gc$, and one element that measures the jump. Opening interfaces match independent references within 1.3\%; compressed ones expose the law's limits: a $\sqrt2$ energy error, no pressure dependence, no friction.
+
+\bibliography{references_v2}
+
+\end{document}
